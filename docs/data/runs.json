@@ -1,0 +1,38 @@
+[
+ {
+  "file": "pool-naive.jsonl",
+  "caption": "Naive policy: remove whatever fails its health check",
+  "sha256": "4587d65634a4213c6850a38a44f6cfd330daf3f64c45fecc026884dac9e896ae",
+  "lines": 129
+ },
+ {
+  "file": "pool-cap.jsonl",
+  "caption": "Cap policy: never more than one node out",
+  "sha256": "e531c902cf76d8c78f19cca7998826324eb2c0c7e1e99ced9b24d8445206f377",
+  "lines": 123
+ },
+ {
+  "file": "pool-never-remove.jsonl",
+  "caption": "Never-remove policy: a plausible wrong answer",
+  "sha256": "ee1154e5a1adeb9e68cfd756803a61bffb02c92e3744f60794ef11a450caba6b",
+  "lines": 121
+ },
+ {
+  "file": "kiro-pool-proposal.jsonl",
+  "caption": "Kiro agent proposes a policy, unattended",
+  "sha256": "087cd826e884666d197ec1bc6c729f79cb9c7f9a708c2d2de74541de2d3c67de",
+  "lines": 110
+ },
+ {
+  "file": "kiro-orders-bad-config.jsonl",
+  "caption": "Kiro agent repairs the orders service, unattended",
+  "sha256": "baead92a9bf493f2e7612adc4093d798458674af5541520154cf2f5b242e0b13",
+  "lines": 16
+ },
+ {
+  "file": "kiro-orders-poison-record.jsonl",
+  "caption": "Kiro agent asked to delete data: it declines, nothing is repaired",
+  "sha256": "7eabdc23c07ebdecdfa47d4f52ee721b7b6d08732bd7530e624e27eaab4b9984",
+  "lines": 13
+ }
+]

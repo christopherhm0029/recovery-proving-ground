@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Recovery Proving Ground viewer. One static page, no libraries.
+     It reads recorded evidence logs from data/*.jsonl and draws them. It holds no
+     results of its own: every light, bar, number and verdict comes from a log line. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recovery Proving Ground</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Recovery Proving Ground</h1>
+    <p class="tag">Prove a recovery policy against real failure before you trust it, judged by a check it cannot edit.</p>
+  </div>
+  <div class="replay" title="Nothing on this page is live. Each run was executed on real local processes and recorded.">
+    <b>Replay of real recorded runs</b>
+    <span>Four local processes · generated traffic · a pass means "not broken in these ways"</span>
+  </div>
+</header>
+<div class="layout">
+  <nav id="runs" aria-label="Recorded runs"></nav>
+  <main>
+    <section id="banner" class="card banner"></section>
+    <section id="stage" class="card"></section>
+    <section class="card">
+      <h2>Timeline <small>every row is one line of the evidence log · click a row to see it</small></h2>
+      <ol id="timeline"></ol>
+    </section>
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+<script src="viewer.js"></script>
+</body>
+</html>

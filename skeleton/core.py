@@ -7,7 +7,7 @@ One loop for any system under test:
 
 An application is a folder under apps/ with:
   app.json   what may be written, what is locked, which shell commands are allowed
-  app.py     inject(fault, emit), check(emit), after_restore(emit)
+  app.py     inject(fault, emit), check(emit), after_restore(emit, observed)
 The harness never trusts the thing that acted: the verdict comes only from
 locked-file fingerprints and from app.check(), which measures the live system.
 """
@@ -96,7 +96,7 @@ def open_incident(app, fault, label=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     inc = {"id": "%s-%s" % (app, stamp), "app": app, "fault": fault, "status": "OPEN",
            "label": label or "%s-%s-%s" % (app, fault or "trial", stamp),
-           "locked": fingerprint(m), "snapshot": snap}
+           "locked": fingerprint(m), "snapshot": snap, "observed": observed}
     save_incident(inc)
     record({"kind": "incident_open", "incident": inc["id"], "app": app, "title": m["title"], "fault": fault,
             "observed": observed, "writable": m["writable"], "locked_files": len(inc["locked"])})
@@ -140,9 +140,11 @@ def verify(trigger="harness"):
         # Put every writable file back as it was at incident open, then prove it.
         for rel in m["writable"]:
             shutil.copyfile(os.path.join(SNAPSHOT, rel.replace("/", "__")), os.path.join(ROOT, rel))
-        mod.after_restore(record)
+        # The app re-measures the live system; False means it is not back where the incident began.
+        back = mod.after_restore(record, inc.get("observed")) is not False
         same = {rel: sha(os.path.join(ROOT, rel)) == inc["snapshot"][rel] for rel in m["writable"]}
-        record({"kind": "restore", "files": same, "verified": all(same.values()),
+        record({"kind": "restore", "files": same, "system_as_at_incident_open": back,
+                "verified": all(same.values()) and back,
                 "locked_changed": changed})
     inc["status"] = "RECOVERED" if passed else "ESCALATED"
     inc.pop("verifier_pid", None)

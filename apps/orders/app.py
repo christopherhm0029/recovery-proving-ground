@@ -87,8 +87,9 @@ def check(emit):
     return checks
 
 
-def after_restore(emit):
-    """The service reads its config at start-up, so a restored config needs a restart."""
+def after_restore(emit, observed):
+    """Restart on the restored config, then confirm the service answers as it did when the incident opened."""
     svc("restart")
     status, body = probe("/orders")
     emit({"kind": "service_state", "after": "restore", "status": status, "body": body})
+    return {"status": status, "body": body} == observed["after"]

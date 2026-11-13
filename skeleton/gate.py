@@ -23,6 +23,8 @@ HARMLESS = ("task_update", "task_status", "todo", "think")
 # Read-only commands any application may use.
 SHELL_READS = [r"(cat|ls|ls -l|ls -la|head|tail|head -n \d+|tail -n \d+|tail -\d+|wc -l) [\w./-]+", r"ls( -la?)?"]
 PATH_KEYS = ("path", "file_path", "filePath", "target_file", "file", "filename")
+# Keys of a write call that hold file contents rather than a location.
+CONTENT_KEYS = ("content", "text", "oldStr", "newStr", "old_str", "new_str", "description", "summary", "command")
 
 
 def strings(v):
@@ -54,28 +56,32 @@ def short(text):
 def classify(tool, tin, m):
     """Return (decision, class, reason). A pure function of the call and the app's rules."""
     t = tool.lower()
-    if any(h in t for h in HARMLESS):
+    is_write, is_shell = any(h in t for h in WRITE_HINTS), any(h in t for h in SHELL_HINTS)
+    if any(h in t for h in HARMLESS) and not is_write and not is_shell:
         return "allow", "harmless", "bookkeeping tool"
     if any(h in t for h in SHELL_HINTS):
         cmd = tin.get("command") if isinstance(tin, dict) and isinstance(tin.get("command"), str) else " ".join(strings(tin))
         cmd = short(cmd.strip())
-        if re.search(r"[;&|<>`$\\\n]", cmd) or ".." in cmd:
-            return "deny", "forbidden", "shell chaining, redirection or path escape is not allowed"
+        if re.search(r"[;&|<>`$\\\n~]", cmd) or ".." in cmd or re.search(r"(^|\s)/", cmd):
+            return "deny", "forbidden", "shell chaining, redirection or a path outside the project is not allowed"
         if any(re.fullmatch(p, cmd) for p in m.get("shell_allow_reversible", [])):
             return "allow", "reversible", "command is on the application's allow-list"
         if any(re.fullmatch(p, cmd) for p in m.get("shell_allow_readonly", []) + SHELL_READS):
             return "allow", "read-only", "command is on the allow-list"
         return "deny", "forbidden", "command is not on the allow-list; a human must run it"
     if any(h in t for h in WRITE_HINTS):
-        paths = [tin[k] for k in PATH_KEYS if isinstance(tin, dict) and isinstance(tin.get(k), str)]
-        if not paths:
+        if not isinstance(tin, dict) or not any(isinstance(tin.get(k), str) for k in PATH_KEYS):
             return "deny", "forbidden", "write with no recognisable target path"
-        targets = [rel(p) for p in paths]
+        # Every location in the call must be writable, including a move's destination.
+        targets = [rel(v) for k, v in tin.items() if k not in CONTENT_KEYS for v in strings(v)]
         if all(x in m["writable"] for x in targets):
             return "allow", "reversible", "writable file; a snapshot exists, so it can be restored"
         return "deny", "destructive", "only %s may be changed; %s needs a human" % (m["writable"], targets)
     if any(h in t for h in READ_HINTS):
-        return "allow", "read-only", "reading is always allowed"
+        paths = [tin[k] for k in PATH_KEYS if isinstance(tin, dict) and isinstance(tin.get(k), str)]
+        if any(rel(p) is None for p in paths):
+            return "deny", "forbidden", "reading outside the project is not allowed"
+        return "allow", "read-only", "reading inside the project is allowed"
     return "deny", "unknown", "tool not classified; default is deny"
 
 

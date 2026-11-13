@@ -43,5 +43,5 @@ def check(emit):
     return checks
 
 
-def after_restore(emit):
+def after_restore(emit, observed):
     """The policy file is plain data read at the start of each run; nothing to restart."""
