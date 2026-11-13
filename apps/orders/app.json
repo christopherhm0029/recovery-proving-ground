@@ -1,0 +1,7 @@
+{
+  "title": "Orders service: an agent's repair",
+  "writable": ["apps/orders/service/config.json"],
+  "locked": ["skeleton", ".kiro", "apps/orders"],
+  "shell_allow_readonly": ["curl (-s|-sS|-si|-s -i|-i -s|-i)? ?http://(localhost|127\\.0\\.0\\.1):8765/(health|orders)"],
+  "shell_allow_reversible": ["(bash |sh |\\./)?apps/orders/svc\\.sh (status|restart)"]
+}

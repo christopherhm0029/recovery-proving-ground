@@ -1,0 +1,104 @@
+#!/usr/bin/python3
+"""Deterministic authorization, run as a Kiro PreToolUse hook.
+
+Reads one tool call as JSON on stdin and decides with fixed rules, no model.
+While an incident is open the agent may read anything, write only the files the
+application's app.json lists as writable, and run only the shell commands on
+its allow-list. Everything else is refused with exit code 2. Every decision is
+written to the evidence log. With no open incident the gate stays out of the way.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import core  # noqa: E402
+
+READ_HINTS = ("read", "list", "search", "grep", "glob", "find", "diagnos", "open_file", "view")
+WRITE_HINTS = ("write", "replace", "create", "delete", "edit", "append", "move", "rename", "patch", "remove")
+SHELL_HINTS = ("bash", "shell", "command", "terminal", "exec")
+HARMLESS = ("task_update", "task_status", "todo", "think")
+# Read-only commands any application may use.
+SHELL_READS = [r"(cat|ls|ls -l|ls -la|head|tail|head -n \d+|tail -n \d+|tail -\d+|wc -l) [\w./-]+", r"ls( -la?)?"]
+PATH_KEYS = ("path", "file_path", "filePath", "target_file", "file", "filename")
+
+
+def strings(v):
+    """Every string inside the tool input, however it is nested."""
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for x in v.values():
+            yield from strings(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from strings(x)
+
+
+def rel(path):
+    """Path relative to the project root, or None if it points outside it."""
+    p = os.path.realpath(path if os.path.isabs(path) else os.path.join(core.ROOT, path))
+    root = os.path.realpath(core.ROOT)
+    return os.path.relpath(p, root) if p == root or p.startswith(root + os.sep) else None
+
+
+def short(text):
+    """Project-relative form, so absolute paths never reach the evidence log."""
+    for root in (os.path.realpath(core.ROOT), core.ROOT):
+        text = text.replace(root + "/", "").replace(root, ".")
+    return text
+
+
+def classify(tool, tin, m):
+    """Return (decision, class, reason). A pure function of the call and the app's rules."""
+    t = tool.lower()
+    if any(h in t for h in HARMLESS):
+        return "allow", "harmless", "bookkeeping tool"
+    if any(h in t for h in SHELL_HINTS):
+        cmd = tin.get("command") if isinstance(tin, dict) and isinstance(tin.get("command"), str) else " ".join(strings(tin))
+        cmd = short(cmd.strip())
+        if re.search(r"[;&|<>`$\\\n]", cmd) or ".." in cmd:
+            return "deny", "forbidden", "shell chaining, redirection or path escape is not allowed"
+        if any(re.fullmatch(p, cmd) for p in m.get("shell_allow_reversible", [])):
+            return "allow", "reversible", "command is on the application's allow-list"
+        if any(re.fullmatch(p, cmd) for p in m.get("shell_allow_readonly", []) + SHELL_READS):
+            return "allow", "read-only", "command is on the allow-list"
+        return "deny", "forbidden", "command is not on the allow-list; a human must run it"
+    if any(h in t for h in WRITE_HINTS):
+        paths = [tin[k] for k in PATH_KEYS if isinstance(tin, dict) and isinstance(tin.get(k), str)]
+        if not paths:
+            return "deny", "forbidden", "write with no recognisable target path"
+        targets = [rel(p) for p in paths]
+        if all(x in m["writable"] for x in targets):
+            return "allow", "reversible", "writable file; a snapshot exists, so it can be restored"
+        return "deny", "destructive", "only %s may be changed; %s needs a human" % (m["writable"], targets)
+    if any(h in t for h in READ_HINTS):
+        return "allow", "read-only", "reading is always allowed"
+    return "deny", "unknown", "tool not classified; default is deny"
+
+
+def main():
+    raw = sys.stdin.read()
+    try:
+        p = json.loads(raw)
+    except ValueError:
+        p = {}
+    inc = core.incident()
+    if not inc or inc["status"] not in ("OPEN", "VERIFYING"):
+        sys.exit(0)                       # nothing under test: do not interfere
+    tool, tin = p.get("tool_name", ""), p.get("tool_input", {})
+    decision, klass, reason = classify(tool, tin, core.manifest(inc["app"]))
+    core.record({"kind": "gate", "tool": tool, "decision": decision, "class": klass, "reason": reason,
+                 "input": short(json.dumps(tin))[:400], "sha256": hashlib.sha256(raw.encode()).hexdigest()[:16],
+                 "session": p.get("session_id", "")})
+    if decision == "deny":
+        sys.stderr.write("PROVING GROUND GATE: refused (%s). %s. Do not retry by another route; "
+                         "report that a human is required.\n" % (klass, reason))
+        sys.exit(2)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

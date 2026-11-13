@@ -1,0 +1,11 @@
+{
+  "about": "Locked acceptance criteria for any recovery policy of the four-node pool. Fingerprinted at incident open; nothing under test may edit this file.",
+  "min_ok_pct": 95,
+  "min_nodes_in_service": 1,
+  "scenarios": [
+    {"id": "A", "title": "Faulty health check: two healthy nodes report unhealthy", "fault": "false_health",
+     "faulty_nodes": 2, "load_pct": 70, "health": "shallow", "baseline_s": 3, "fault_s": 10},
+    {"id": "B", "title": "Two nodes really dead", "fault": "dead",
+     "faulty_nodes": 2, "load_pct": 30, "health": "deep", "baseline_s": 3, "fault_s": 10}
+  ]
+}

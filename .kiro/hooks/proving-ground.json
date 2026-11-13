@@ -1,0 +1,18 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Proving Ground gate",
+      "trigger": "PreToolUse",
+      "matcher": ".*",
+      "action": { "type": "command", "command": "/usr/bin/python3 skeleton/gate.py" },
+      "enabled": true
+    },
+    {
+      "name": "Proving Ground verifier",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "/usr/bin/python3 skeleton/run.py verify --from-hook" },
+      "enabled": true
+    }
+  ]
+}

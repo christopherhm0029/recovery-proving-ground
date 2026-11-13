@@ -1,0 +1,7 @@
+{
+  "title": "Four-node pool: recovery policies",
+  "writable": ["apps/pool/policy.json"],
+  "locked": ["skeleton", ".kiro", "apps/pool"],
+  "shell_allow_readonly": [],
+  "shell_allow_reversible": []
+}
