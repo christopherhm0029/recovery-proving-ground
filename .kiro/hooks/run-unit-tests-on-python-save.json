@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run unit tests on Python save",
+      "trigger": "PostFileSave",
+      "description": "Runs the repository unit test suite whenever a Python file is saved. Starts no pool process and opens no incident.",
+      "matcher": ".*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "/bin/sh -c '/usr/bin/python3 -m unittest discover tests > state/dev-hook-last-run.txt 2>&1; echo \"exit=$?\" >> state/dev-hook-last-run.txt'",
+        "timeout": 120
+      }
+    }
+  ]
+}

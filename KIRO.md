@@ -44,3 +44,23 @@ Done: baseline run of the existing checks and spec freeze. Baseline commit 36948
 - Pre-registration section of `design.md` frozen. SHA-256 of the section (from `## Pre-registration` to `## Sweep results`): 7fae2f41d4e80d462d2eefe9aef298782d0c03ccca07f2f9b9cdbb25c8512d2d. "Sweep results" still reads "Not run yet".
 
 Problems: untracked `tasks.meta.json` (tool-managed task status file) is not staged by 1.6 and is left untracked on purpose. Untracked `evidence/check-naive.jsonl` and `evidence/check-cap.jsonl` from A3/A4 are not staged (C7). ESCALATED incidents are closed, none OPEN.
+
+### 2026-11-16, task 2: Development steering and Development_Hook (no pool processes, no incidents)
+
+Done: three steering files and one development hook.
+
+- Steering: `.kiro/steering/product.md`, `tech.md`, `structure.md`, each with `inclusion: manual`, each stating that `rules-of-engagement.md` applies only while an incident is OPEN and wins there. Written with the file-write tool in Kiro's steering format (no dedicated steering tool was available in the session).
+- Hook: created with Kiro's `createHook` tool as `.kiro/hooks/run-unit-tests-on-python-save.json`, name "Run unit tests on Python save", trigger `PostFileSave`, matcher `.*\.py$`, timeout 120. First command `/usr/bin/python3 -m unittest discover tests`. Changed on the owner's instruction (also via `createHook`) to `/bin/sh -c '/usr/bin/python3 -m unittest discover tests > state/dev-hook-last-run.txt 2>&1; echo "exit=$?" >> state/dev-hook-last-run.txt'`, so that firing leaves durable evidence in a git-ignored file. `.kiro/hooks/proving-ground.json` is unchanged.
+- Hook fired: after re-saving `tests/test_harness.py` with identical bytes (`git diff` clean), `state/dev-hook-last-run.txt` did not exist before (22:37:01) and appeared with mtime 2026-11-16 22:37:15. Content, verbatim:
+
+```
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.084s
+OK
+exit=0
+```
+
+- Checks: A1 `Ran 11 tests in 0.085s` OK. A2 11 of 11 PASS. A5 `[None, None, None]` for 3 files. A6 'viewer data matches evidence'. A3, A4 and A7 were not re-run in task 2 (owner decision; no code changed). No OPEN incident. No listener on 8811-8815.
+
+Problems: the hook did not fire in the first session (6 identical saves across two sessions produced no output). The `createHook` tool reported that the hook becomes active only on the next session start. The owner restarted Kiro twice; the second restart plus the file-based command produced the evidence above. Untracked `tasks.meta.json` and `evidence/check-*.jsonl` are not staged (C7).

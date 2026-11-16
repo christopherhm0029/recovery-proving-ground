@@ -22,7 +22,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 
 ## Tasks
 
-- [ ] 1. Baseline evidence and spec freeze (no code changes)
+- [x] 1. Baseline evidence and spec freeze (no code changes)
   - [x] 1.1 Confirm a clean starting state
     - `git status --short` (only the untracked spec files under `.kiro/specs/verified-adaptive-resilience/` may appear), `/usr/bin/python3 skeleton/run.py status` (no incident OPEN), `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` (no listener)
     - Record the current `git rev-parse HEAD` as the baseline commit
@@ -43,27 +43,27 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - Run `awk '/^## Pre-registration/{f=1;next} /^## Sweep results/{f=0} f' .kiro/specs/verified-adaptive-resilience/design.md | shasum -a 256` and write the hash in the entry; confirm the section lists the Warm_Up (3.0 s), Leading_Signal, Calm_Period, scenario parameters, hypotheses H1 to H7 and tie tolerances, and that "Sweep results" still reads "Not run yet"
     - Tick the sub-tasks of task 1 in `tasks.md` before the commit
     - _Requirements: 3.1, 3.2, 3.12, 3.13, 7.8_
-  - [-] 1.6 Commit locally as `kiro: 1`, freezing the spec before any code exists
+  - [x] 1.6 Commit locally as `kiro: 1`, freezing the spec before any code exists
     - `git add KIRO.md .kiro/specs/verified-adaptive-resilience/.config.kiro .kiro/specs/verified-adaptive-resilience/requirements.md .kiro/specs/verified-adaptive-resilience/design.md .kiro/specs/verified-adaptive-resilience/tasks.md` then `git commit -m "kiro: 1"`; afterwards `git status --short .kiro/specs` is empty
     - _Requirements: 7.7, 7.9, 7.10_
 
 - [ ] 2. Development steering and Development_Hook (no pool processes, no incidents)
   - Keeps green: A1, A2, A5, A6. This task adds only files under `.kiro/steering/` and `.kiro/hooks/` and changes no code, so A3, A4 and A7 are not re-run here (owner decision); A8 does not exist yet. Its own steps start no pool process and open no incident.
-  - [ ] 2.1 Create `.kiro/steering/product.md`, `tech.md`, `structure.md`
+  - [x] 2.1 Create `.kiro/steering/product.md`, `tech.md`, `structure.md`
     - Front matter `inclusion: manual`; each opens by saying it applies to developing this product and that `rules-of-engagement.md` applies only while an incident is OPEN and wins there; no conflicting instruction; each non-empty
     - _Requirements: 7.1, 7.2, 7.22_
-  - [ ] 2.2 Create the Development_Hook with the `createHook` tool
+  - [x] 2.2 Create the Development_Hook with the `createHook` tool
     - Matches `*.py`, command `/usr/bin/python3 -m unittest discover tests` from the repository root; the file name and trigger are whatever the tool writes (record them); the file is valid JSON and is not `proving-ground.json`; it starts no pool process and opens no incident; do not write the hook file by hand
     - _Requirements: 7.3, 7.4, 7.5_
-  - [ ] 2.3 Show the hook firing once
+  - [x] 2.3 Show the hook firing once
     - Save one existing Python file with no content change and capture the hook's unittest output in the task log; if it does not fire, report that and do not hand-write the hook file
     - _Requirements: 7.4_
-  - [ ] 2.4 Verify task 2
+  - [x] 2.4 Verify task 2
     - A1, A2, A5, A6 (commands in the table); `git diff --exit-code .kiro/hooks/proving-ground.json` is empty; `ls .kiro/steering .kiro/hooks`; `/usr/bin/python3 skeleton/run.py status` shows no OPEN incident; `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` shows no listener
     - _Requirements: 7.6, 9.1, 9.2, 9.5, 9.6_
-  - [ ] 2.5 Append the dated `KIRO.md` entry (task 2), including the hook file name, trigger and its output
+  - [x] 2.5 Append the dated `KIRO.md` entry (task 2), including the hook file name, trigger and its output
     - _Requirements: 7.8_
-  - [ ] 2.6 Commit locally: `kiro: 2`, staging `.kiro/steering`, the new hook file, `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes only) by name
+  - [-] 2.6 Commit locally: `kiro: 2`, staging `.kiro/steering`, the new hook file, `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes only) by name
     - _Requirements: 7.9, 7.10_
 
 - [ ] 3. Pure Standby_Decider and seeded property tests
