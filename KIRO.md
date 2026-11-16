@@ -22,3 +22,25 @@ Not yet. The first version of this code was written on 13 Nov 2026 with a differ
 (Claude Code), following two local feasibility spikes from 4 and 13 Nov 2026. That must be disclosed in
 the submission, and the judging criterion on Kiro use will reward further work done through Kiro:
 specs, property-based tests, hooks for development, and so on. Record that work here when it happens.
+
+## Development log
+
+Disclosure (requirement 7.21): the first version of this code was written by another AI coding assistant
+(Claude Code). The feature `verified-adaptive-resilience` is built through Kiro, from a spec
+(`.kiro/specs/verified-adaptive-resilience/`), one task at a time.
+
+### 2026-11-16, task 1: Baseline evidence and spec freeze (no code changes)
+
+Done: baseline run of the existing checks and spec freeze. Baseline commit 36948829df133fbea87cb83eb6e991474e11d152.
+
+- A1 unit tests: `Ran 11 tests ... OK`.
+- A2 selftest: 11 of 11 PASS.
+- A3 naive policy: FAIL as expected. Scenario A 23.6% (required 95%), scenario B 97.9% passes. Policy file restored (`git diff` exit 0).
+- A4 cap policy: FAIL as expected. Scenario A 100.0% passes, scenario B 66.0%. Policy file restored.
+- A5 published evidence check from the repo root: `[None, None, None]` for the 3 files. An earlier stand-in run from `apps/pool` printed a vacuous `[]` because the glob matched nothing; it was re-run from the repo root.
+- A6 viewer data: 'viewer data matches evidence'.
+- A7 demo baseline: three `VERDICT FAIL -> ESCALATED` lines (demo-naive, demo-cap, demo-never-remove), saved in `state/baseline-demo.txt` (git-ignored).
+- Field-name sets. tick: ['done','health','in_service','kind','ok','scenario','t','ts','waiting']. scenario_end: ['failures','kind','min_nodes_in_service','ok','ok_during_fault','ok_pct_during_fault','readmissions','removals','scenario','sent','sent_during_fault','ts']. Identical in pool-naive, pool-cap and pool-never-remove.
+- Pre-registration section of `design.md` frozen. SHA-256 of the section (from `## Pre-registration` to `## Sweep results`): 7fae2f41d4e80d462d2eefe9aef298782d0c03ccca07f2f9b9cdbb25c8512d2d. "Sweep results" still reads "Not run yet".
+
+Problems: untracked `tasks.meta.json` (tool-managed task status file) is not staged by 1.6 and is left untracked on purpose. Untracked `evidence/check-naive.jsonl` and `evidence/check-cap.jsonl` from A3/A4 are not staged (C7). ESCALATED incidents are closed, none OPEN.
