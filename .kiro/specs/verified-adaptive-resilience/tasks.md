@@ -47,7 +47,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - `git add KIRO.md .kiro/specs/verified-adaptive-resilience/.config.kiro .kiro/specs/verified-adaptive-resilience/requirements.md .kiro/specs/verified-adaptive-resilience/design.md .kiro/specs/verified-adaptive-resilience/tasks.md` then `git commit -m "kiro: 1"`; afterwards `git status --short .kiro/specs` is empty
     - _Requirements: 7.7, 7.9, 7.10_
 
-- [ ] 2. Development steering and Development_Hook (no pool processes, no incidents)
+- [x] 2. Development steering and Development_Hook (no pool processes, no incidents)
   - Keeps green: A1, A2, A5, A6. This task adds only files under `.kiro/steering/` and `.kiro/hooks/` and changes no code, so A3, A4 and A7 are not re-run here (owner decision); A8 does not exist yet. Its own steps start no pool process and open no incident.
   - [x] 2.1 Create `.kiro/steering/product.md`, `tech.md`, `structure.md`
     - Front matter `inclusion: manual`; each opens by saying it applies to developing this product and that `rules-of-engagement.md` applies only while an incident is OPEN and wins there; no conflicting instruction; each non-empty
@@ -63,77 +63,77 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - _Requirements: 7.6, 9.1, 9.2, 9.5, 9.6_
   - [x] 2.5 Append the dated `KIRO.md` entry (task 2), including the hook file name, trigger and its output
     - _Requirements: 7.8_
-  - [-] 2.6 Commit locally: `kiro: 2`, staging `.kiro/steering`, the new hook file, `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes only) by name
+  - [x] 2.6 Commit locally: `kiro: 2`, staging `.kiro/steering`, the new hook file, `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes only) by name
     - _Requirements: 7.9, 7.10_
 
 - [ ] 3. Pure Standby_Decider and seeded property tests
   - Keeps green: A1, A2, A5, A6. A3, A4, A7 are not affected (nothing imports `standby.py` yet) and are re-run in task 4.
-  - [ ] 3.1 Create `apps/pool/standby.py`: constants, `new_state`, `leading_signal`, `standby_decide`, `tick_extras`
+  - [x] 3.1 Create `apps/pool/standby.py`: constants, `new_state`, `leading_signal`, `standby_decide`, `tick_extras`
     - Pure, standard library only, no clock, process or network; values from the design (LINE_HIGH 8, LINE_TICKS 2, HEALTH_FAIL_TICKS 1, CALM_TICKS 20, READY_TIMEOUT_TICKS 40)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.15, 1.16, 8.1, 8.13, 8.14_
-  - [ ] 3.2 Add the log metrics to `apps/pool/standby.py`: `node_seconds`, `ok_pct_during_fault`, `serving_below_four_s`, `first_serving_after_fault_s`
+  - [x] 3.2 Add the log metrics to `apps/pool/standby.py`: `node_seconds`, `ok_pct_during_fault`, `serving_below_four_s`, `first_serving_after_fault_s`
     - _Requirements: 2.9, 2.10, 2.11, 2.12_
-  - [ ] 3.3 Create `tests/test_standby.py` scaffold
+  - [x] 3.3 Create `tests/test_standby.py` scaffold
     - Fixed seed `random.Random(20261116)`, standard library only, a helper that runs at least 1,000 cases and asserts the count, the small model manager (applies decisions to a model process and rotation), and the `PolicyFiles` class (every file in `apps/pool/policies/` and `apps/pool/examples/` passes `pool.policy_problem`)
     - _Requirements: 7.11, 7.12, 7.13, 8.2, 9.5_
-  - [ ] 3.4 Write property test for the leading signal
+  - [x] 3.4 Write property test for the leading signal
     - **Property 1: Leading signal is a deterministic function of recent history**
     - **Validates: Requirements 1.1**
     - `/usr/bin/python3 -m unittest tests.test_standby.StandbyProperties.test_property_01 -v`
-  - [ ] 3.5 Write property test for decider purity and single decision
+  - [x] 3.5 Write property test for decider purity and single decision
     - **Property 2: The decider returns exactly one decision and is pure**
     - **Validates: Requirements 1.2, 1.13**
     - `... test_property_02 -v`
-  - [ ] 3.6 Write property test for `none`
+  - [x] 3.6 Write property test for `none`
     - **Property 3: `none` never starts a standby**
     - **Validates: Requirements 1.7, 7.16**
     - `... test_property_03 -v`
-  - [ ] 3.7 Write property test for `always_on`
+  - [x] 3.7 Write property test for `always_on`
     - **Property 4: `always_on` starts first and never stops**
     - **Validates: Requirements 1.6**
     - `... test_property_04 -v`
-  - [ ] 3.8 Write property test for `reactive`
+  - [x] 3.8 Write property test for `reactive`
     - **Property 5: `reactive` starts only in a tick with a removal**
     - **Validates: Requirements 1.5**
     - `... test_property_05 -v`
-  - [ ] 3.9 Write property test for `prepared`
+  - [x] 3.9 Write property test for `prepared`
     - **Property 6: `prepared` starts only on a raised signal**
     - **Validates: Requirements 1.4, 7.17**
     - `... test_property_06 -v`
-  - [ ] 3.10 Write property test for at most one standby
+  - [x] 3.10 Write property test for at most one standby
     - **Property 7: At most one standby process**
     - **Validates: Requirements 1.8, 7.14**
     - `... test_property_07 -v`
-  - [ ] 3.11 Write property test for join readiness
+  - [x] 3.11 Write property test for join readiness
     - **Property 8: A standby joins only when it is ready, and receives no traffic before**
     - **Validates: Requirements 1.9, 1.10, 1.15, 7.15**
     - `... test_property_08 -v`
-  - [ ] 3.12 Write property test for the calm stop
+  - [x] 3.12 Write property test for the calm stop
     - **Property 9: Calm stop is the same for `reactive` and `prepared`**
     - **Validates: Requirements 1.11, 1.16**
     - `... test_property_09 -v`
-  - [ ] 3.13 Write property test for rotation-then-stop ordering
+  - [x] 3.13 Write property test for rotation-then-stop ordering
     - **Property 10: Rotation leaves before the process stops, and every start is closed**
     - **Validates: Requirements 1.12, 2.15, 2.16**
     - `... test_property_10 -v`
-  - [ ] 3.14 Write property test for node-seconds recomputation
+  - [x] 3.14 Write property test for node-seconds recomputation
     - **Property 11: Cost is recomputable from the start and stop lines**
     - **Validates: Requirements 2.12, 2.14, 6.8**
     - `... test_property_11 -v`
-  - [ ] 3.15 Write property test for availability recomputation
+  - [x] 3.15 Write property test for availability recomputation
     - **Property 12: Availability is recomputable from tick fields**
     - **Validates: Requirements 2.9, 6.9**
     - `... test_property_12 -v`
-  - [ ] 3.16 Write property test for the capacity-gap and first-serving metrics
+  - [x] 3.16 Write property test for the capacity-gap and first-serving metrics
     - **Property 13: Capacity-gap and first-serving metrics follow the tick lines**
     - **Validates: Requirements 2.10, 2.11**
     - `... test_property_13 -v`
-  - [ ] 3.17 Verify task 3
+  - [x] 3.17 Verify task 3
     - `/usr/bin/python3 -m unittest tests.test_standby -v` (properties 1 to 13 pass, each with at least 1,000 cases); then A1, A2, A5, A6
     - _Requirements: 7.13, 9.1, 9.2, 9.5, 9.6_
-  - [ ] 3.18 Append the dated `KIRO.md` entry (task 3)
+  - [x] 3.18 Append the dated `KIRO.md` entry (task 3)
     - _Requirements: 7.8_
-  - [ ] 3.19 Commit locally: `kiro: 3`
+  - [-] 3.19 Commit locally: `kiro: 3`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 4. Node warm-up and slow fault

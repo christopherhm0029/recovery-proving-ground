@@ -64,3 +64,22 @@ exit=0
 - Checks: A1 `Ran 11 tests in 0.085s` OK. A2 11 of 11 PASS. A5 `[None, None, None]` for 3 files. A6 'viewer data matches evidence'. A3, A4 and A7 were not re-run in task 2 (owner decision; no code changed). No OPEN incident. No listener on 8811-8815.
 
 Problems: the hook did not fire in the first session (6 identical saves across two sessions produced no output). The `createHook` tool reported that the hook becomes active only on the next session start. The owner restarted Kiro twice; the second restart plus the file-based command produced the evidence above. Untracked `tasks.meta.json` and `evidence/check-*.jsonl` are not staged (C7).
+### 2026-11-17, task 3: Pure Standby_Decider and seeded property tests
+
+Done: the pure decider and its property tests. `pool.py`, `node.py` and all other existing files are unchanged.
+
+- Created `apps/pool/standby.py` (231 lines, no imports). Constants: LINE_HIGH 8, LINE_TICKS 2, HEALTH_FAIL_TICKS 1, CALM_TICKS 20, READY_TIMEOUT_TICKS 40, CORE_NODES 4, SERVING_TARGET. Functions: `new_state`, `leading_signal`, `standby_decide`, `tick_extras`. Log metrics: `node_seconds`, `ok_pct_during_fault`, `serving_below_four_s`, `first_serving_after_fault_s`.
+- Created `tests/test_standby.py` (634 lines): scaffold (SEED 20261116, CASES 1000, `run_cases` counting executed cases and asserting >= 1000), generators, ModelManager, `run_decider`, PolicyFiles, properties 1 to 8.
+- Created `tests/test_standby_metrics.py` (550 lines): properties 9 to 13. It imports the scaffold as `test_standby` via `sys.path`; no `tests/__init__.py` was added.
+- `/usr/bin/python3 -m unittest tests.test_standby tests.test_standby_metrics -v`: `Ran 14 tests ... OK` (properties 01 to 13 ok, PolicyFiles ok).
+- `/usr/bin/python3 -m unittest discover tests`: `Ran 25 tests ... OK` (was 11).
+- Not run in task 3 (owner instruction): A2 selftest, A6 `build_site --check`, A3, A4, A7. A5 is covered by PolicyFiles inside the suite.
+
+Problems and decisions:
+1. `tests/test_standby.py` reached 739 lines. It was compacted to 632 without removing assertions or cases, and properties 9 to 13 were moved to `tests/test_standby_metrics.py` (the owner asked for 11 to 13 there; 9 and 10 also moved because only 17 lines remained).
+2. `run_cases` first asserted its argument, not the executed count. Fixed in 3.17.
+3. Design ambiguity, for owner decision: `standby_decide` returns `stop` for any strategy, including always_on, when the standby process is observed not alive. Property 4 is therefore tested on streams where the process stays alive. The design wording of Property 4 ("never returns stop") may need the qualifier "while the process is alive".
+4. `node_seconds` closes an unclosed start at the last tick time (design silent; R2.15 says the stop line is always written).
+5. `serving_below_four_s` uses a forward-interval rule (design silent on tick-to-seconds conversion).
+6. `first_serving_after_fault_s` returns 0.0 when already serving before the fault (always_on), per H6.
+7. An ESCALATED (closed) incident record from the last selftest is listed by `run.py status`; none is OPEN.
