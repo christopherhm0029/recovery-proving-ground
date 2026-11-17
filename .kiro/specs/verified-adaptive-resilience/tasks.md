@@ -66,7 +66,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 2.6 Commit locally: `kiro: 2`, staging `.kiro/steering`, the new hook file, `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes only) by name
     - _Requirements: 7.9, 7.10_
 
-- [ ] 3. Pure Standby_Decider and seeded property tests
+- [x] 3. Pure Standby_Decider and seeded property tests
   - Keeps green: A1, A2, A5, A6. A3, A4, A7 are not affected (nothing imports `standby.py` yet) and are re-run in task 4.
   - [x] 3.1 Create `apps/pool/standby.py`: constants, `new_state`, `leading_signal`, `standby_decide`, `tick_extras`
     - Pure, standard library only, no clock, process or network; values from the design (LINE_HIGH 8, LINE_TICKS 2, HEALTH_FAIL_TICKS 1, CALM_TICKS 20, READY_TIMEOUT_TICKS 40)
@@ -133,7 +133,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - _Requirements: 7.13, 9.1, 9.2, 9.5, 9.6_
   - [x] 3.18 Append the dated `KIRO.md` entry (task 3)
     - _Requirements: 7.8_
-  - [-] 3.19 Commit locally: `kiro: 3`
+  - [x] 3.19 Commit locally: `kiro: 3`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 4. Node warm-up and slow fault
