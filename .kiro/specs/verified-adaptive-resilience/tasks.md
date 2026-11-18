@@ -159,7 +159,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 4.7 Commit locally: `kiro: 4`
     - _Requirements: 7.9, 7.10_
 
-- [ ] 5. Pool integration with standby (opt-in only)
+- [x] 5. Pool integration with standby (opt-in only)
   - Keeps green: A1, A2, A3, A4, A5, A6, A7 (field sets identical for policies without `standby`).
   - [x] 5.1 `apps/pool/pool.py`: constants, `policy_problem`, `StandbyPortBusy`
     - Add `STANDBY = {"n5": 8815}`, `PORTS`, `WARMUP_S = 3.0`, `STANDBY_DRAIN_S = 0.3`; accept the optional `standby` key (case-sensitive four names; message names `standby`); raise `StandbyPortBusy` before any process starts when a strategy other than `none` is set and 8815 is in use; CLI exits non-zero naming port 8815; `NODES` and `decide()` untouched
@@ -196,7 +196,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - _Requirements: 4.8, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.10_
   - [x] 5.11 Append the dated `KIRO.md` entry (task 5)
     - _Requirements: 7.8_
-  - [-] 5.12 Commit locally: `kiro: 5`
+  - [x] 5.12 Commit locally: `kiro: 5`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 6. pool_log_check (A8)
