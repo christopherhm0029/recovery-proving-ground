@@ -138,17 +138,17 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 
 - [ ] 4. Node warm-up and slow fault
   - Keeps green: A1, A2, A3, A4, A5, A6, A7 (default behaviour of `node.py` must not change).
-  - [ ] 4.1 Add the optional third argument `warmup_s` (default 0) to `apps/pool/node.py`
+  - [x] 4.1 Add the optional third argument `warmup_s` (default 0) to `apps/pool/node.py`
     - While `time.time() - START < warmup_s`, both `/health` and `/work/<n>` answer 503; source comment labels the warm-up a stand-in for real start-up cost
     - _Requirements: 2.3, 2.4, 2.8_
-  - [ ] 4.2 Add the `slow` fault to `apps/pool/node.py`
+  - [x] 4.2 Add the `slow` fault to `apps/pool/node.py`
     - `SLOW_SERVICE_S = 0.3` for `/work/<n>`, `/health` unchanged, fault `none` resets
     - _Requirements: 2.6, 2.8_
-  - [ ] 4.3 Add node tests to `tests/test_standby.py`
+  - [x] 4.3 Add node tests to `tests/test_standby.py`
     - Start `node.py` on a port outside 8811 to 8815 with warm-up 1.0 s: both endpoints 503, then 200; slow fault lengthens `/work/<n>`; process always killed in cleanup; suite stays fast
     - `/usr/bin/python3 -m unittest tests.test_standby.NodeWarmup -v`
     - _Requirements: 2.3, 2.4, 2.6, 8.3_
-  - [ ] 4.4 Confirm default behaviour is unchanged and the stand-in label is present
+  - [x] 4.4 Confirm default behaviour is unchanged and the stand-in label is present
     - `node.py` started without the third argument answers as before; `grep -n "stand-in" apps/pool/node.py` finds the comment
     - _Requirements: 2.4, 4.8_
   - [ ] 4.5 Verify task 4

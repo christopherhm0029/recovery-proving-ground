@@ -8,7 +8,9 @@ at once with 503. The "work" is a sleep: a stand-in for real processing.
 Faults are switched on from outside while the node runs:
   false_health  the health check answers "unhealthy" although real work is fine
   dead          real work fails and the health check fails
-Usage: node.py PORT deep|shallow   (deep = the health check waits in the same line as work)
+  slow          real work takes SLOW_SERVICE_S instead of SERVICE_S; health unchanged
+Usage: node.py PORT deep|shallow [WARMUP_S]
+  (deep = the health check waits in the same line as work; WARMUP_S defaults to 0)
 """
 import sys
 import threading
@@ -18,9 +20,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 WORKERS = 4
 SERVICE_S = 0.1
 QUEUE_MAX = 40
+SLOW_SERVICE_S = 0.3
+# The warm-up below is a stand-in for real start-up cost (loading, caches, connections).
+START = time.time()
 
 
 class State:
+    warmup_s = 0.0
     fault = "none"
     health_kind = "deep"
     waiting = 0
@@ -57,6 +63,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass  # the caller gave up waiting
 
+    # Route one GET request; during warm-up /health and /work/<n> answer 503.
     def do_GET(self):
         p = self.path
         if p.startswith("/admin/fault/"):
@@ -64,6 +71,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, "set")
         if p == "/stats":                 # observation only: how long the line is right now
             return self.reply(200, str(State.waiting))
+        if (p == "/health" or p.startswith("/work/")) and time.time() - START < State.warmup_s:
+            return self.reply(503, "warming up")
         if p == "/health":
             if State.fault in ("false_health", "dead"):
                 return self.reply(500, "unhealthy")
@@ -74,12 +83,14 @@ class Handler(BaseHTTPRequestHandler):
             if State.fault == "dead":
                 return self.reply(500, "broken")
             n = int(p.rsplit("/", 1)[1])
-            return self.reply(200, str(n * n)) if do_work(SERVICE_S) else self.reply(503, "busy")
+            secs = SLOW_SERVICE_S if State.fault == "slow" else SERVICE_S
+            return self.reply(200, str(n * n)) if do_work(secs) else self.reply(503, "busy")
         self.reply(404, "?")
 
 
 if __name__ == "__main__":
     State.health_kind = sys.argv[2]
+    State.warmup_s = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
     ThreadingHTTPServer.request_queue_size = 256
     ThreadingHTTPServer.daemon_threads = True
     ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()

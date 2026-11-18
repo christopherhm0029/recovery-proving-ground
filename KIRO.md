@@ -83,3 +83,26 @@ Problems and decisions:
 5. `serving_below_four_s` uses a forward-interval rule (design silent on tick-to-seconds conversion).
 6. `first_serving_after_fault_s` returns 0.0 when already serving before the fault (always_on), per H6.
 7. An ESCALATED (closed) incident record from the last selftest is listed by `run.py status`; none is OPEN.
+
+### 2026-11-18, task 4: Node warm-up and slow fault (unattended, Mac mini via Robotina)
+
+Done: ran unattended on the Mac mini through Robotina (restricted account, no git, some commands refused). Sub-tasks 4.1 to 4.4 are ticked; 4.5 (verify), 4.6 and 4.7 are not, and neither is the top-level task 4.
+
+- `apps/pool/node.py`: optional third argument `warmup_s` (default 0). While `time.time() - START < warmup_s`, `/health` and `/work/<n>` answer 503 (comment labels the warm-up a stand-in for real start-up cost). New fault `slow`: `/work/<n>` takes `SLOW_SERVICE_S = 0.3`; `/health` unchanged; fault `none` resets.
+- Created `tests/test_standby_node.py` (`NodeWarmup`: warm-up 503 then 200, default has no warm-up, slow fault lengthens work and `none` resets). Ports are chosen by the OS (bind port 0).
+- Checks: A1 `Ran 28 tests ... OK`. A5 OK. A6 `viewer data matches evidence`. A3: `VERDICT FAIL -> ESCALATED`, A 22.5%, B 97.7% (PASS as an expected-failure check); `shasum apps/pool/policy.json` unchanged (b0aec49e...). A4: `VERDICT FAIL -> ESCALATED`, A 100.0%, B 65.8% (PASS); policy hash unchanged. A7 pool steps: demo-naive (A 22.1%, B 97.9%), demo-cap (A 100.0%, B 66.0%), demo-never-remove (A 100.0%, B 50.0%) all `VERDICT FAIL -> ESCALATED`. 4.4: default node unchanged (test), `grep "stand-in" apps/pool/node.py` finds the comment.
+- `run.py status` lists the closed ESCALATED incidents only; none OPEN.
+
+Problems and decisions:
+1. Task 4.3 says to add the tests to `tests/test_standby.py`, but that file is at 634 lines and C6 allows 649. They went into `tests/test_standby_node.py`, so the command is `/usr/bin/python3 -m unittest tests.test_standby_node.NodeWarmup -v`, not `tests.test_standby.NodeWarmup`. Owner to accept or change.
+2. A2 failed in the orders half (`fault did not produce a real failure`, then a traceback). `state/orders-service.log` shows `nohup: can't detach from console`, so A2 is DEFERRED, as the ticket allows. svc.sh was not changed.
+3. The `test_warmup_then_ready` test assumes the first answer arrives within 1.0 s of node start; it takes the first answer right after the listener opens, so this should hold, but a heavily loaded machine could make it flaky.
+4. Added during the run: evidence files `evidence/check-naive.jsonl`, `check-cap.jsonl`, `demo-naive.jsonl`, `demo-cap.jsonl`, `demo-never-remove.jsonl` (project output, not hand-edited). The full `demo.sh` baseline compare (`state/after-demo.txt`) was not run here.
+
+Deferred checks (owner to run on the MacBook):
+- A2 (`skeleton/selftest.py`): refused nohup here; re-run and expect every line PASS.
+- A7 field-set comparison (`/usr/bin/python3 -c` refused): compare sorted field names of `tick` and `scenario_end` lines in `evidence/demo-{naive,cap,never-remove}.jsonl` against `evidence/pool-*.jsonl`; also `./demo.sh` and the VERDICT diff against `state/baseline-demo.txt`.
+- `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` (refused): confirm no listener. Robotina checks ports itself.
+- 4.5 verify, 4.6, 4.7 (commit) remain open; the "Confirm default behaviour" step that starts `node.py` directly was covered by the unit test `test_default_has_no_warmup` rather than a direct run.
+
+NIGHT-CHECKS task 4: A1 PASS; A2 DEFERRED (refused here); A3 PASS; A4 PASS; A5 PASS; A6 PASS; A7-verdicts PASS; A7-fields DEFERRED (refused here); lsof DEFERRED (refused here); other 4.4 (direct node.py run, covered by unit test)
