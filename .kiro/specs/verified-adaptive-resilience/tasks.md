@@ -199,7 +199,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 5.12 Commit locally: `kiro: 5`
     - _Requirements: 7.9, 7.10_
 
-- [ ] 6. pool_log_check (A8)
+- [x] 6. pool_log_check (A8)
   - Keeps green: A1, A2, A3, A4, A5, A6, A7 and the new A8.
   - [x] 6.1 Create `apps/pool/pool_log_check.py`
     - Imports recomputation from `standby.py`; checks every pool log in `docs/data/runs.json` and `docs/data/sweep.json` (if present); node-seconds within 0.1 s; availability within 0.1 points only for logs with `done_f` and `ok_f`; others print `legacy, not rechecked` and do not fail; missing `standby_start`, unmatched start, or no tick lines at or after the fault fail naming run and line type; published sweep copies must equal their `evidence/` file; one line per run; non-zero exit on any mismatch; `--fields REF NEW` compares tick and `scenario_end` field-name sets
@@ -219,7 +219,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - _Requirements: 6.8, 6.9, 6.12, 9.7, 9.10, 9.11_
   - [x] 6.6 Append the dated `KIRO.md` entry (task 6)
     - _Requirements: 7.8_
-  - [-] 6.7 Commit locally: `kiro: 6`
+  - [x] 6.7 Commit locally: `kiro: 6`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 7. Integrity hardening and forgery test
