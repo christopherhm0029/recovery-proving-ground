@@ -162,3 +162,13 @@ Problems and findings:
 4. The pool's "policy hash against the snapshot" item comes from `core`'s generic item for each writable file (`apps/pool/policy.json hash equals snapshot`). `after_restore` adds only the port probe, so the item is not listed twice.
 5. The port check for a standby policy runs once before any scenario, and both scenario loops also turn a `StandbyPortBusy` raised later into the failed check "standby port 8815 free". Only a standby policy can raise it, so the path without `standby` behaves as before.
 6. A stub app in the forgery test's temporary repository needs empty `skeleton/` and `.kiro/` directories, because `core.fingerprint` treats a missing locked path as a file.
+
+### 2026-11-18, task 8: Pre-registration check and sweep-scenario test
+
+Done (Kiro, on the MacBook; base `fa6fdf3`; no runtime code changed, no sweep run):
+- 8.1: `kiro: 1` is commit `9d7291e958cc4f7f7a6acba353212c4cc526a1ea` (`git log --format=%H --grep='^kiro: 1$'`). The pre-registration section hash (the `awk` command of 1.5, `## Pre-registration` to `## Sweep results`) is `7fae2f41d4e80d462d2eefe9aef298782d0c03ccca07f2f9b9cdbb25c8512d2d` in the working `design.md` and `7fae2f41d4e80d462d2eefe9aef298782d0c03ccca07f2f9b9cdbb25c8512d2d` in `git show 9d7291e…:design.md`. Both equal the hash in the task 1 entry. "Sweep results" still reads "Not run yet".
+- 8.2: class `SweepScenarios` checks that `apps/pool/sweep_scenarios.json` holds exactly C and D with the pre-registered values: C `slow_s` 8 then `dead`, D `slow_s` 4 then `none`, both `slow` on 1 node, load 85%, health `deep`, `baseline_s` 3, `fault_s` 16, and no threshold. It is in `tests/test_standby_check.py` (now 251 lines), not `tests/test_standby.py`, which is at 634 lines and would pass the 649-line limit. Changed command: `/usr/bin/python3 -m unittest tests.test_standby_check.SweepScenarios -v` (in place of `tests.test_standby.SweepScenarios`).
+
+Checks (8.3): A1 `Ran 71 tests ... OK` (was 70); A2 `11 of 11`; A5 OK; A6 `viewer data matches evidence`; A8 exit 0. `git diff --exit-code 9d7291e -- requirements.md .config.kiro` is empty. `git status --short .kiro/specs` lists `tasks.md` (tick changes) and the untracked, tool-managed `tasks.meta.json`, which has never been committed (see task 1). No listener on 8811-8815; no incident OPEN.
+
+Problems: none.

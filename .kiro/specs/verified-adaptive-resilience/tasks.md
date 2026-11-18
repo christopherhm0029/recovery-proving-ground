@@ -262,20 +262,20 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 7.10 Commit locally: `kiro: 7`
     - _Requirements: 7.9, 7.10_
 
-- [ ] 8. Pre-registration check and sweep-scenario test
+- [x] 8. Pre-registration check and sweep-scenario test
   - Keeps green: A1, A2, A5, A6, A8. No runtime code changes.
-  - [ ] 8.1 Verify the pre-registration section is unchanged since commit `kiro: 1`
+  - [x] 8.1 Verify the pre-registration section is unchanged since commit `kiro: 1`
     - Find the commit with `git log --format=%H --grep='^kiro: 1$'`; compute the section hash of the working `design.md` with the `awk` command of 1.5 and of `git show <that commit>:.kiro/specs/verified-adaptive-resilience/design.md` with the same command; both hashes must equal the hash recorded in the task 1 `KIRO.md` entry; confirm "Sweep results" still reads "Not run yet". If they differ, stop and report
     - _Requirements: 2.5, 3.1, 3.2, 3.12, 3.13_
-  - [ ] 8.2 Add a test that `apps/pool/sweep_scenarios.json` matches the pre-registered scenario table
+  - [x] 8.2 Add a test that `apps/pool/sweep_scenarios.json` matches the pre-registered scenario table
     - C: `slow_s` 8, then `dead`; D: `slow_s` 4, then `none`; load 85%; health `deep`; `baseline_s` 3; `fault_s` 16. `/usr/bin/python3 -m unittest tests.test_standby.SweepScenarios -v`
     - _Requirements: 3.1, 3.13_
-  - [ ] 8.3 Verify task 8
+  - [x] 8.3 Verify task 8
     - A1, A2, A5, A6, A8; `git status --short .kiro/specs` lists at most `tasks.md` (tick changes); `git diff --exit-code <kiro: 1 commit> -- .kiro/specs/verified-adaptive-resilience/requirements.md .kiro/specs/verified-adaptive-resilience/.config.kiro` is empty
     - _Requirements: 9.1, 9.2, 9.5, 9.6, 9.11_
-  - [ ] 8.4 Append the dated `KIRO.md` entry (task 8), including the two compared section hashes and the `kiro: 1` commit id
+  - [x] 8.4 Append the dated `KIRO.md` entry (task 8), including the two compared section hashes and the `kiro: 1` commit id
     - _Requirements: 7.8_
-  - [ ] 8.5 Commit locally: `kiro: 8`, staging only what changed after `kiro: 1`: `tests/test_standby.py` (if changed), `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes) by name; `design.md`, `requirements.md` and `.config.kiro` are not staged
+  - [x] 8.5 Commit locally: `kiro: 8`, staging only what changed after `kiro: 1`: `tests/test_standby.py` (if changed), `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes) by name; `design.md`, `requirements.md` and `.config.kiro` are not staged
     - _Requirements: 7.7, 7.9, 7.10_
 
 - [ ] 9. Exploratory sweep

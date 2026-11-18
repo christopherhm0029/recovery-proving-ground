@@ -1,4 +1,5 @@
 # Tests for apps/pool/pool_log_check.py (task 6): Property 21 and example tests with deliberately broken evidence.
+# Also SweepScenarios (task 8.2): apps/pool/sweep_scenarios.json equals the pre-registered scenario table.
 # Reuses the scaffold in test_standby.py (run_cases, SEED); stdlib only; logs are built in memory or in a temp dir.
 # Run: /usr/bin/python3 -m unittest tests.test_standby_check -v
 import json
@@ -228,6 +229,22 @@ class PoolLogCheck(unittest.TestCase):
             with redirect_stdout(StringIO()):
                 self.assertEqual(check.fields(ref, new), 0)
                 self.assertEqual(check.fields(ref, extra), 1)
+
+
+
+class SweepScenarios(unittest.TestCase):
+    """apps/pool/sweep_scenarios.json holds exactly the pre-registered scenarios C and D (design.md, written before the sweep)."""
+
+    def test_matches_pre_registered_table(self):
+        with open(os.path.join(scaffold.ROOT, "apps", "pool", "sweep_scenarios.json")) as f:
+            scenarios = {sc["id"]: sc for sc in json.load(f)["scenarios"]}
+        self.assertEqual(sorted(scenarios), ["C", "D"])
+        common = {"fault": "slow", "faulty_nodes": 1, "load_pct": 85, "health": "deep", "baseline_s": 3, "fault_s": 16}
+        for sid, slow_s, then in (("C", 8, "dead"), ("D", 4, "none")):
+            sc = scenarios[sid]
+            self.assertEqual({k: sc[k] for k in common}, common, sid)
+            self.assertEqual((sc["slow_s"], sc["then"]), (slow_s, then), sid)
+            self.assertNotIn("min_ok_pct", sc)          # exploratory: no thresholds
 
 
 if __name__ == "__main__":
