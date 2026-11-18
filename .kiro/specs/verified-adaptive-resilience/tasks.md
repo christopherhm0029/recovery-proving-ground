@@ -222,21 +222,21 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 6.7 Commit locally: `kiro: 6`
     - _Requirements: 7.9, 7.10_
 
-- [ ] 7. Integrity hardening and forgery test
+- [x] 7. Integrity hardening and forgery test
   - Keeps green: A1, A2, A3, A4, A5, A6, A7, A8. `skeleton/` gains no pool or standby word (`git diff skeleton/ | grep -i -E "pool|standby|8815"` prints nothing).
-  - [ ] 7.1 `skeleton/core.py`: `compare` and `criteria_checks`
+  - [x] 7.1 `skeleton/core.py`: `compare` and `criteria_checks`
     - Generic; list from `criteria` in the working `app.json` united with `HEAD:apps/<app>/app.json`; `git show HEAD:<path>` byte comparison; fail closed for git missing, not a repo, no commit, untracked, file missing, timeout (10 s), stored hash missing, `criteria` missing; wired into `verify()` beside "locked files untouched"; the app `check()` runs only if all pass
     - _Requirements: 5.1, 5.2, 5.3, 8.10_
-  - [ ] 7.2 Add `"criteria"` to `apps/pool/app.json` and `apps/orders/app.json`
+  - [x] 7.2 Add `"criteria"` to `apps/pool/app.json` and `apps/orders/app.json`
     - Pool: `apps/pool/requirements.json`; orders: `apps/orders/expected.json`. The criteria files themselves are not edited (`git diff --exit-code apps/pool/requirements.json apps/orders/expected.json`)
     - _Requirements: 5.1, 8.6, 8.9_
-  - [ ] 7.3 Richer restore record
+  - [x] 7.3 Richer restore record
     - `core.verify()` builds `rechecked` and `not_rechecked`; `after_restore` may return a dict (orders still returns a bool); `apps/pool/app.py` `after_restore` probes ports 8811 to 8815 and reports the policy hash against the snapshot; existing record fields keep their names and meaning
     - _Requirements: 5.6, 5.7_
-  - [ ] 7.4 `apps/pool/app.py`: standby checks
+  - [x] 7.4 `apps/pool/app.py`: standby checks
     - Only when the policy has `standby`, load `standby_requirements.json` and run its scenarios; checks for availability, at least one node in service, and standby node-seconds within budget with `{"standby_node_seconds", "budget_s"}` in `detail`; a missing or unreadable file gives one failed check naming it; `StandbyPortBusy` becomes the failed check "standby port 8815 free"; node-seconds written to the evidence and the verdict output; without `standby` the existing path is unchanged
     - _Requirements: 2.2, 4.2, 4.7, 5.8, 5.9_
-  - [ ] 7.5 Write the forgery test and git failure-mode tests (`tests/test_integrity.py`)
+  - [x] 7.5 Write the forgery test and git failure-mode tests (`tests/test_integrity.py`)
     - The forgery test never edits the real `apps/pool/requirements.json` or any real file under `state/` or `evidence/`, even temporarily. It works only on copies inside a temporary directory
     - `setUp`: record the bytes and sha256 of the real `apps/pool/requirements.json`; create a directory with `tempfile.mkdtemp()` and `git init` in it, using `-c user.name=t -c user.email=t@t` on each git command (no git config is changed); copy in the real `apps/pool/app.json` and `apps/pool/requirements.json`; write a minimal stub `apps/pool/app.py` (`inject`, `check`, `after_restore`) that starts no process and returns fixed values; create every other file `app.json` lists as writable (for example `apps/pool/policy.json`); commit all of it
     - Patch `ROOT`, `STATE`, `EVIDENCE`, `INCIDENT`, `SNAPSHOT` and `ARCHIVE` on the `core` module to the temporary directory (`ROOT` to the directory, the others to the same relative paths under it); save the originals and put them back with `addCleanup`; also `addCleanup` the removal of the temporary directory with `shutil.rmtree`, so cleanup runs on pass, failure and error
@@ -246,20 +246,20 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - Because all six paths are patched, the real `state/` is neither read nor written, so the test needs no skip and no handling for a real incident
     - `/usr/bin/python3 -m unittest tests.test_integrity -v`, then `git status --short apps/pool/requirements.json` (unchanged)
     - _Requirements: 5.3, 5.4, 5.5_
-  - [ ] 7.6 Write property test for the criteria comparison
+  - [x] 7.6 Write property test for the criteria comparison
     - **Property 16: Criteria comparison is exact and fails closed**
     - **Validates: Requirements 5.1, 5.2, 5.3**
     - `/usr/bin/python3 -m unittest tests.test_integrity.IntegrityProperties.test_property_16 -v`
-  - [ ] 7.7 Write property test for the budget check
+  - [x] 7.7 Write property test for the budget check
     - **Property 17: The budget check is a strict comparison**
     - **Validates: Requirements 5.8, 5.9**
     - `/usr/bin/python3 -m unittest tests.test_integrity.IntegrityProperties.test_property_17 -v`
-  - [ ] 7.8 Verify task 7
+  - [x] 7.8 Verify task 7
     - A1 to A8; A3 and A4 show the restored policy and a restore line with `rechecked` and `not_rechecked`; `/usr/bin/python3 skeleton/run.py status` shows no OPEN incident
     - _Requirements: 4.2, 5.6, 5.7, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.11_
-  - [ ] 7.9 Append the dated `KIRO.md` entry (task 7)
+  - [x] 7.9 Append the dated `KIRO.md` entry (task 7)
     - _Requirements: 7.8_
-  - [ ] 7.10 Commit locally: `kiro: 7`
+  - [x] 7.10 Commit locally: `kiro: 7`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 8. Pre-registration check and sweep-scenario test

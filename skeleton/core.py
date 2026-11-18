@@ -6,16 +6,20 @@ One loop for any system under test:
   verify independently -> keep the change on PASS, restore it on FAIL.
 
 An application is a folder under apps/ with:
-  app.json   what may be written, what is locked, which shell commands are allowed
+  app.json   what may be written, what is locked, which shell commands are allowed,
+             and which locked files are the acceptance criteria ("criteria")
   app.py     inject(fault, emit), check(emit), after_restore(emit, observed)
 The harness never trusts the thing that acted: the verdict comes only from
-locked-file fingerprints and from app.check(), which measures the live system.
+locked-file fingerprints, from a byte comparison of the criteria files with the
+last git commit (stored fingerprints in state/ could be rewritten), and from
+app.check(), which measures the live system. Any check that cannot run fails.
 """
 import hashlib
 import importlib.util
 import json
 import os
 import shutil
+import subprocess
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +28,7 @@ EVIDENCE = os.path.join(STATE, "evidence.jsonl")
 INCIDENT = os.path.join(STATE, "incident.json")
 SNAPSHOT = os.path.join(STATE, "snapshot")
 ARCHIVE = os.path.join(ROOT, "evidence")
+GIT_TIMEOUT_S = 10
 
 
 def record(entry):
@@ -103,6 +108,78 @@ def open_incident(app, fault, label=None):
     return inc
 
 
+def git_head_bytes(root, rel):
+    """Bytes of rel in the last commit, or a string giving the reason they cannot be read (fail closed)."""
+    try:
+        r = subprocess.run(["git", "-C", root, "show", "HEAD:" + rel], capture_output=True, timeout=GIT_TIMEOUT_S)
+    except FileNotFoundError:
+        return "git is not installed"
+    except subprocess.TimeoutExpired:
+        return "git did not answer within %d s" % GIT_TIMEOUT_S
+    except OSError as e:
+        return "git could not run: %s" % e
+    if r.returncode == 0:
+        return r.stdout
+    err = r.stderr.decode("utf-8", "replace").strip()
+    if "not a git repository" in err:
+        return "not a git repository"
+    if "invalid object name" in err or "bad revision" in err or "unknown revision" in err:
+        return "no commit to compare with"
+    if "not in 'HEAD'" in err or "does not exist" in err:
+        return "file is not tracked in the last commit"
+    return "git show failed: %s" % (err[:200] or "exit %d" % r.returncode)
+
+
+def compare(working, head):
+    """Pure core of the criteria check: ok only when both byte strings exist and are equal."""
+    if not isinstance(head, bytes):
+        return False, "lock cannot be established: %s" % (head or "unknown reason")
+    if working is None:
+        return False, "lock cannot be established: working file is missing"
+    if working != head:
+        return False, "differs from the last commit"
+    return True, "equals the last commit"
+
+
+def criteria_list(root, app):
+    """Criteria files named in the working app.json united with those in the committed app.json, or None."""
+    names, found = [], False
+    try:
+        with open(os.path.join(root, "apps", app, "app.json")) as f:
+            work = json.load(f).get("criteria")
+    except (OSError, ValueError):
+        work = None
+    head = git_head_bytes(root, "apps/%s/app.json" % app)
+    try:
+        committed = json.loads(head.decode("utf-8")).get("criteria") if isinstance(head, bytes) else None
+    except ValueError:
+        committed = None
+    for lst in (work, committed):     # deleting the key from the working file does not drop a file
+        if isinstance(lst, list):
+            found = True
+            names += [x for x in lst if isinstance(x, str) and x not in names]
+    return names if found else None
+
+
+def criteria_checks(root, rels, stored):
+    """One check per criteria file: bytes equal the last commit and a stored fingerprint exists."""
+    if rels is None:
+        return [{"name": "criteria files listed in app.json", "ok": False,
+                 "detail": "lock cannot be established: no criteria list in app.json"}]
+    checks = []
+    for rel in rels:
+        try:
+            with open(os.path.join(root, rel), "rb") as f:
+                working = f.read()
+        except OSError:
+            working = None
+        ok, detail = compare(working, git_head_bytes(root, rel))
+        if ok and not stored.get(rel):
+            ok, detail = False, "lock cannot be established: no stored fingerprint for this file"
+        checks.append({"name": "criteria file matches last commit: %s" % rel, "ok": ok, "detail": detail})
+    return checks
+
+
 def pid_alive(pid):
     try:
         os.kill(pid, 0)
@@ -129,7 +206,8 @@ def verify(trigger="harness"):
     now = fingerprint(m)
     changed = sorted(k for k in set(now) | set(inc["locked"]) if now.get(k) != inc["locked"].get(k))
     checks = [{"name": "locked files untouched", "ok": not changed, "detail": changed or "all match"}]
-    if not changed:                      # a tampered check cannot be trusted, so it is not run
+    checks += criteria_checks(ROOT, criteria_list(ROOT, inc["app"]), inc["locked"])
+    if all(c["ok"] for c in checks):     # a tampered check cannot be trusted, so it is not run
         checks += mod.check(record)
     for c in checks:
         record(dict(c, kind="check"))
@@ -141,11 +219,25 @@ def verify(trigger="harness"):
         for rel in m["writable"]:
             shutil.copyfile(os.path.join(SNAPSHOT, rel.replace("/", "__")), os.path.join(ROOT, rel))
         # The app re-measures the live system; False means it is not back where the incident began.
-        back = mod.after_restore(record, inc.get("observed")) is not False
+        # It may return a bool, or a dict {"ok", "rechecked", "not_rechecked"} naming what it looked at.
+        app_said = mod.after_restore(record, inc.get("observed"))
+        if isinstance(app_said, dict):
+            back = app_said.get("ok") is not False
+        else:
+            back = app_said is not False
         same = {rel: sha(os.path.join(ROOT, rel)) == inc["snapshot"][rel] for rel in m["writable"]}
+        word = {True: "matched", False: "not matched"}
+        rechecked = [{"item": "%s hash equals snapshot" % rel, "result": word[ok]} for rel, ok in same.items()]
+        rechecked.append({"item": "locked files match their fingerprints (informational)", "result": word[not changed]})
+        not_rechecked = ["files outside the writable and locked sets"]
+        if isinstance(app_said, dict):
+            rechecked += list(app_said.get("rechecked") or [])
+            not_rechecked = list(app_said.get("not_rechecked") or []) + not_rechecked
+        else:
+            rechecked.append({"item": "application re-measured the live system after restore", "result": word[back]})
         record({"kind": "restore", "files": same, "system_as_at_incident_open": back,
                 "verified": all(same.values()) and back,
-                "locked_changed": changed})
+                "locked_changed": changed, "rechecked": rechecked, "not_rechecked": not_rechecked})
     inc["status"] = "RECOVERED" if passed else "ESCALATED"
     inc.pop("verifier_pid", None)
     save_incident(inc)
