@@ -151,12 +151,12 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 4.4 Confirm default behaviour is unchanged and the stand-in label is present
     - `node.py` started without the third argument answers as before; `grep -n "stand-in" apps/pool/node.py` finds the comment
     - _Requirements: 2.4, 4.8_
-  - [ ] 4.5 Verify task 4
+  - [x] 4.5 Verify task 4
     - A1, A2, A3, A4, A5, A6, A7 (commands in the table); `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` shows no listener
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
-  - [ ] 4.6 Append the dated `KIRO.md` entry (task 4)
+  - [x] 4.6 Append the dated `KIRO.md` entry (task 4)
     - _Requirements: 7.8_
-  - [ ] 4.7 Commit locally: `kiro: 4`
+  - [-] 4.7 Commit locally: `kiro: 4`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 5. Pool integration with standby (opt-in only)

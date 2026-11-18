@@ -106,3 +106,5 @@ Deferred checks (owner to run on the MacBook):
 - 4.5 verify, 4.6, 4.7 (commit) remain open; the "Confirm default behaviour" step that starts `node.py` directly was covered by the unit test `test_default_has_no_warmup` rather than a direct run.
 
 NIGHT-CHECKS task 4: A1 PASS; A2 DEFERRED (refused here); A3 PASS; A4 PASS; A5 PASS; A6 PASS; A7-verdicts PASS; A7-fields DEFERRED (refused here); lsof DEFERRED (refused here); other 4.4 (direct node.py run, covered by unit test)
+
+Verified on the MacBook (2026-11-18, against 5a10e1c, 4.5 run by Kiro): A1 `Ran 28 tests ... OK`; A2 `11 of 11`; A3 naive FAIL, A 23.6%, B 97.9%, policy restored; A4 cap FAIL, A 100.0%, B 66.0%, policy restored; A5 `PolicyFiles` OK; A6 `viewer data matches evidence`; A7 `./demo.sh` exit 0, VERDICT lines identical to `state/baseline-demo.txt`, `tick` and `scenario_end` field sets equal for naive, cap and never-remove; no listener on 8811-8815; no incident OPEN. One gate refusal: a check command sent while the A4 proposal held its incident open was correctly refused; it was re-run after the incident closed. Deferred items above are now done; problem 1 stays open for the owner.
