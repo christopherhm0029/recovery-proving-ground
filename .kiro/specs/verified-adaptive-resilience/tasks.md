@@ -280,31 +280,31 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 
 - [ ] 9. Exploratory sweep
   - Keeps green: A1, A2, A5, A6, A8. No scenario parameter, tolerance, strategy parameter or policy value changes after the first run. If any metric has no reproducible ordering, report it and stop (criterion 3.8); task 10 then asks the owner.
-  - [ ] 9.1 Create `apps/pool/sweep.py` with `run`
+  - [x] 9.1 Create `apps/pool/sweep.py` with `run`
     - Four strategies by scenarios C and D by repeats 1 to 3 under the `sweep-<strategy>.json` policies; interleaved by repeat; files `evidence/standby-sweep-v<N>-<strategy>-<scenario>-r<k>.jsonl` (match neither `selftest-*` nor `demo-*`); refuses to overwrite; first line `sweep_run` with `exploratory: true`, `verdict: null`, `incident: null`, `config_sha256`, `prereg_sha256`, `git_head`; opens no incident; stops on `StandbyPortBusy` without writing a file; before the first run it compares the Pre-registration section hash of the working `design.md` with the one at commit `kiro: 1` and refuses to run if they differ
     - _Requirements: 2.17, 3.3, 3.4, 3.5, 3.7, 3.13, 8.9_
-  - [ ] 9.2 `apps/pool/sweep.py`: `table`
+  - [x] 9.2 `apps/pool/sweep.py`: `table`
     - Prints all 32 summary rows with three repeats, the tie relation per pair, reproducible or not per metric, and the H5 line (shortfall, Warm_Up plus detection delay, absolute difference, consistent or inconsistent at 1.0 s); writes nothing
     - _Requirements: 3.2, 3.6, 3.8, 3.11_
-  - [ ] 9.3 `apps/pool/sweep.py`: `publish`
+  - [x] 9.3 `apps/pool/sweep.py`: `publish`
     - Copies raw files byte for byte to `docs/data/sweep/`, writes `docs/data/sweep.json` (file, sha256, strategy, scenario, repeat); implemented here, run in task 13
     - _Requirements: 6.10, 8.5_
-  - [ ] 9.4 Write property test for ordering reproducibility
+  - [x] 9.4 Write property test for ordering reproducibility
     - **Property 18: Ordering is reproducible only when every pair agrees in every repeat**
     - **Validates: Requirements 3.8**
     - `/usr/bin/python3 -m unittest tests.test_standby.StandbyProperties.test_property_18 -v`
-  - [ ] 9.5 Write property test for the reactive consistency check
+  - [x] 9.5 Write property test for the reactive consistency check
     - **Property 19: The reactive consistency check is symmetric and tolerance-bound**
     - **Validates: Requirements 3.11**
     - `... test_property_19 -v`
-  - [ ] 9.6 Write property test for raw file names
+  - [x] 9.6 Write property test for raw file names
     - **Property 20: Raw sweep file names are unique and unignored**
     - **Validates: Requirements 3.4**
     - `... test_property_20 -v`
-  - [ ] 9.7 Write example tests for the sweep tooling
+  - [x] 9.7 Write example tests for the sweep tooling
     - Refuses to overwrite an existing file; first line is exploratory with null verdict and incident. `/usr/bin/python3 -m unittest tests.test_standby.SweepTool -v`
     - _Requirements: 3.4, 3.5_
-  - [ ] 9.8 Pre-sweep gate and tooling commit
+  - [x] 9.8 Pre-sweep gate and tooling commit
     - A1, A2, A5, A6, A8 green; `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` empty; no incident OPEN; commit the tooling as `kiro: 9.8` (so `git_head` in the raw files contains `sweep.py`); the design pre-registration hash from 1.5 still matches
     - _Requirements: 3.7, 7.9, 8.7_
   - [ ] 9.9 Run the sweep (B1)
