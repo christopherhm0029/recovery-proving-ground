@@ -1,0 +1,9 @@
+{
+  "about": "Exploratory scenarios for the standby sweep. Parameters are the pre-registration table in the design. These are not locked criteria and hold no thresholds.",
+  "scenarios": [
+    {"id": "C", "title": "Degrading failure", "fault": "slow", "slow_s": 8, "then": "dead",
+     "faulty_nodes": 1, "load_pct": 85, "health": "deep", "baseline_s": 3, "fault_s": 16},
+    {"id": "D", "title": "False alarm", "fault": "slow", "slow_s": 4, "then": "none",
+     "faulty_nodes": 1, "load_pct": 85, "health": "deep", "baseline_s": 3, "fault_s": 16}
+  ]
+}

@@ -136,7 +136,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 3.19 Commit locally: `kiro: 3`
     - _Requirements: 7.9, 7.10_
 
-- [ ] 4. Node warm-up and slow fault
+- [x] 4. Node warm-up and slow fault
   - Keeps green: A1, A2, A3, A4, A5, A6, A7 (default behaviour of `node.py` must not change).
   - [x] 4.1 Add the optional third argument `warmup_s` (default 0) to `apps/pool/node.py`
     - While `time.time() - START < warmup_s`, both `/health` and `/work/<n>` answer 503; source comment labels the warm-up a stand-in for real start-up cost
@@ -156,47 +156,47 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
   - [x] 4.6 Append the dated `KIRO.md` entry (task 4)
     - _Requirements: 7.8_
-  - [-] 4.7 Commit locally: `kiro: 4`
+  - [x] 4.7 Commit locally: `kiro: 4`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 5. Pool integration with standby (opt-in only)
   - Keeps green: A1, A2, A3, A4, A5, A6, A7 (field sets identical for policies without `standby`).
-  - [ ] 5.1 `apps/pool/pool.py`: constants, `policy_problem`, `StandbyPortBusy`
+  - [x] 5.1 `apps/pool/pool.py`: constants, `policy_problem`, `StandbyPortBusy`
     - Add `STANDBY = {"n5": 8815}`, `PORTS`, `WARMUP_S = 3.0`, `STANDBY_DRAIN_S = 0.3`; accept the optional `standby` key (case-sensitive four names; message names `standby`); raise `StandbyPortBusy` before any process starts when a strategy other than `none` is set and 8815 is in use; CLI exits non-zero naming port 8815; `NODES` and `decide()` untouched
     - _Requirements: 2.1, 2.2, 4.8, 4.9, 4.10, 8.3_
-  - [ ] 5.2 `apps/pool/pool.py`: standby step in `run_scenario`
+  - [x] 5.2 `apps/pool/pool.py`: standby step in `run_scenario`
     - Only when `"standby" in policy`: start `n5` (first for `always_on`, waiting up to 10 s), call `standby_decide` once per tick, start, join (manager probe `GET /work/7`, body `49`, within 0.4 s, not counted as user traffic), leave rotation then drain 0.3 s then stop; `one_request` uses `PORTS` and picks the standby only while serving; kill every process in `finally`
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.15, 2.1, 2.13_
-  - [ ] 5.3 `apps/pool/pool.py`: evidence lines
+  - [x] 5.3 `apps/pool/pool.py`: evidence lines
     - `standby_signal`, `standby_start` (with `ok:false` on failed `Popen`, then zero-length stop), `standby_join`, `standby_stop` (with `started_t`, `left_rotation_t`, `seconds`, reason) each with scenario-relative `t` at 0.01 s; lines before `t0` buffered; `standby_stop` written before `scenario_end`; process exit handled; Core_Nodes unchanged on start failure
     - _Requirements: 1.13, 1.14, 2.14, 2.15, 2.16_
-  - [ ] 5.4 `apps/pool/pool.py`: tick and summary fields
+  - [x] 5.4 `apps/pool/pool.py`: tick and summary fields
     - `standby`, `signal`, `calm`, `done_f`, `ok_f` on tick lines; `standby_strategy`, `standby_warmup_s` on `scenario_start`; `standby_node_seconds`, `serving_below_four_s`, `first_serving_after_fault_s`, `signals`, `signals_before_fault` on `scenario_end`; none of these when `standby` is absent
     - _Requirements: 2.9, 2.10, 2.11, 2.12, 9.10_
-  - [ ] 5.5 Scenario keys and new files
+  - [x] 5.5 Scenario keys and new files
     - `slow_s` and `then` in `run_scenario`; create `apps/pool/sweep_scenarios.json` (scenarios C and D exactly as in the pre-registration table), `apps/pool/policies/sweep-{none,always_on,reactive,prepared}.json` (Sweep_Policy plus `standby`), `apps/pool/examples/standby-prepared.json`; update `apps/pool/POLICY.md` (optional `standby`, warm-up is a stand-in)
     - _Requirements: 2.4, 2.6, 2.7, 2.17, 4.9_
-  - [ ] 5.6 Write property test for policy validation
+  - [x] 5.6 Write property test for policy validation
     - **Property 14: Policy validation accepts the four names and only those**
     - **Validates: Requirements 4.8, 4.10**
     - `/usr/bin/python3 -m unittest tests.test_standby.StandbyProperties.test_property_14 -v`
-  - [ ] 5.7 Write property test for opt-in behaviour
+  - [x] 5.7 Write property test for opt-in behaviour
     - **Property 15: Without `standby` nothing new is written**
     - **Validates: Requirements 4.8, 9.10**
     - `... test_property_15 -v`
-  - [ ] 5.8 Write integration tests
+  - [x] 5.8 Write integration tests
     - Port 8815 busy raises `StandbyPortBusy` with zero node processes; fake `Popen` failure writes `standby_start ok:false` then a zero-length `standby_stop`; `PolicyFiles` covers the five new policy files
     - `/usr/bin/python3 -m unittest tests.test_standby.PoolStandby tests.test_standby.PolicyFiles -v`
     - _Requirements: 1.14, 2.2, 4.9_
-  - [ ] 5.9 Smoke each strategy once with the existing `pool.py` command-line entry
+  - [x] 5.9 Smoke each strategy once with the existing `pool.py` command-line entry
     - One short real run per `sweep-<strategy>.json`, output outside `evidence/`; then `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` shows no listener
     - _Requirements: 2.1, 2.13_
-  - [ ] 5.10 Verify task 5
+  - [x] 5.10 Verify task 5
     - A1, A2, A3, A4, A5, A6, A7. Until task 6 exists, compare field-name sets of `tick` and `scenario_end` lines between `evidence/pool-naive.jsonl` and `evidence/demo-naive.jsonl` (also cap, never-remove) with a one-off `/usr/bin/python3 -c` command (no file created); sets must be equal
     - _Requirements: 4.8, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.10_
-  - [ ] 5.11 Append the dated `KIRO.md` entry (task 5)
+  - [x] 5.11 Append the dated `KIRO.md` entry (task 5)
     - _Requirements: 7.8_
-  - [ ] 5.12 Commit locally: `kiro: 5`
+  - [-] 5.12 Commit locally: `kiro: 5`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 6. pool_log_check (A8)
