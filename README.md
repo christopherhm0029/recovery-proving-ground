@@ -145,7 +145,7 @@ ESCALATED is the safe outcome, and it is what you may well see: any change is un
 - The gate confines an agent that acts through Kiro's tools. Someone with direct access to the files is outside what it can stop. The git comparison does not stop someone who can rewrite history or commit a changed criteria file.
 - "Really dead" nodes are running processes told to fail every request, not killed processes. The Kiro agent could read the scenarios and earlier results, so its passing policy is fitted to these two scenarios.
 - The standby warm-up (3.0 s) is a stand-in for real start-up cost. A serving standby is not health-managed. The sweep has one load level (85%) and three repeats on one machine. Cost is shown only as node-seconds.
-- A verdict is measured while the agent's session is alive; the orders service is started in its own session so that it is still running after the agent exits.
+- A verdict is measured while the agent's session is alive. Kiro may end processes started in that session, so the orders service runs in its own session, and the unattended runner starts it again on the unchanged config if it is not running after Kiro exits.
 - The viewer is a replay of recorded runs, not a live system.
 
 ## How this was built

@@ -438,3 +438,27 @@ Checks, one command at a time:
 Problems:
 1. That the service now outlives a Kiro session was shown by the review layer's runs only. Kiro's own checks show the new session and normal start and stop, not a run through the Kiro CLI.
 2. The service no longer shares a session with its caller, so closing that terminal does not stop it. `svc.sh stop` (and the harness) still does.
+
+### 2026-11-19, pass 2: runner restarts the orders service after Kiro exits
+
+Live runs, all made by the review layer with Kiro CLI 3.2.1 (not by Kiro in the IDE):
+- Before (`a9c2f45`): after 4 of 4 RECOVERED runs the service was not running.
+- After `kiro: 17` (`0f6a46f`): 9 unattended runs, all RECOVERED (7 `bad-config`, 2 `poison-record`). After Kiro exited the service was running and answering `{"count": 3, "total": 60.5}` HTTP 200 in 7 of 9, and stopped in 2 of 9.
+- A diagnostic copy of the service that logs signals, in a scratch clone only, showed what happened in a stopped case. The restarted service, already detached (parent pid 1), received SIGTERM in the same second as the PASS verdict, one second before the Kiro CLI exited. So Kiro sometimes still ends a process started inside its session even when it is in its own session. That cannot be prevented from inside `svc.sh`.
+
+Owner decision: the unattended runner, which runs outside Kiro, makes sure the orders service is running after Kiro has exited.
+
+Done (Kiro, on the MacBook; base `0f6a46f`; no incident OPEN while editing):
+- `skeleton/kiro_run.sh`: directly after the `== Kiro exit code ...` line and before the backstop `run.py verify`, and for the orders application only, it checks the service. If `apps/orders/svc.sh status` does not report `running`, it prints `== orders service was not running after Kiro exited; starting it again on the current config` and runs `apps/orders/svc.sh start`. One comment line says why. It does not touch `config.json`, does not open, judge or close an incident, and does nothing for the pool. Nothing else in the file changed.
+- `README.md`: the limit line added in `kiro: 17` is replaced. A verdict is measured while the agent's session is alive; Kiro may end processes started in that session, so the orders service runs in its own session, and the unattended runner starts it again on the unchanged config if it is not running after Kiro exits.
+
+Checks, one command at a time:
+- `bash -n skeleton/kiro_run.sh` OK.
+- The new condition was run on its own, with an `echo` in place of `start` and without `kiro_run.sh`. With the service stopped it gave "would restart". With it running (pid 31694) it gave "would leave it". For `APP=pool` it gave "would leave it". The service was stopped again afterwards, leaving no listener on 8765.
+- A1 `Ran 86 tests ... OK`; A2 `11 of 11`; A6 `viewer data matches evidence`. No incident OPEN.
+- `git diff --stat 0f6a46f -- apps .kiro docs evidence tests demo.sh skeleton/core.py skeleton/gate.py skeleton/run.py skeleton/selftest.py skeleton/build_site.py` prints nothing. No gate rule, allow-list or criteria changed.
+
+Problems:
+1. The restart has not run inside a real `kiro_run.sh` run here; Kiro ran no Kiro CLI. The review layer's re-run is the test.
+2. The restart runs before the backstop `verify`. If the Stop hook did not judge (incident still OPEN), the backstop measures the restarted service. The restarted service runs the config Kiro left; if the Stop hook already judged FAIL, that is the restored config.
+3. Between the PASS verdict and this restart, the service can be down for about a second.

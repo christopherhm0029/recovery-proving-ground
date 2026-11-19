@@ -27,5 +27,10 @@ echo "== starting Kiro headless at $(date +%T)"
 "$KIRO" chat --v3 --no-interactive --trust-all-tools --output-format stream-json "$PROMPT" \
   > "state/$LABEL.stream.jsonl" 2> "state/$LABEL.stderr.txt"
 echo "== Kiro exit code $? at $(date +%T)"
+# Kiro may end processes started in its session; the verdict's config is unchanged, only the process is started again.
+if [ "$APP" = "orders" ] && ! apps/orders/svc.sh status | grep -q '^running'; then
+  echo "== orders service was not running after Kiro exited; starting it again on the current config"
+  apps/orders/svc.sh start
+fi
 /usr/bin/python3 skeleton/run.py verify    # backstop; prints 'incident is ...' if the Stop hook already judged it
 /usr/bin/python3 skeleton/run.py status
