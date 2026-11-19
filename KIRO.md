@@ -22,7 +22,8 @@ Six more unattended Kiro CLI 3.2.1 runs of `skeleton/kiro_run.sh orders bad-conf
 review layer (Claude Code), not by Kiro in the IDE: five on a clean clone of `51e8873`, one on `aa69539`. 2 ended PASS
 and 4 FAIL. Both PASS runs had the sentence "Use one plain command per tool call: no chaining, pipes or redirection."
 (now part of the orders prompt in `kiro_run.sh`), but the sentence does not make a run pass: the run on `aa69539`, with
-the committed prompt, was stopped by a gate refusal and ended FAIL.
+the committed prompt, was stopped by a gate refusal and ended FAIL. All six used the earlier refusal text. Since `kiro: 18`
+a refused read-only lookup gets a different message (see that entry); no Kiro run has been made with it.
 
 | Run | Prompt | Gate | Verdict (Stop hook) | Kept in `evidence/` |
 |---|---|---|---|---|
@@ -61,8 +62,8 @@ Not built through Kiro: the 24 sweep runs were made by the review layer (Claude 
 clean clone of `420334c`, with Kiro's `sweep.py`; the tick-only commits `71c353d`, `98816b1` and `763f470` were made on
 the owner side.
 
-Not done: tasks 11 (owner thresholds and `standby_requirements.json`), 12 (standby verdict runs), 13.2, 14 (`kiro_run.sh`
-guard and prompt sentence), 15 (Kiro CLI run with `standby`) and 16.2 (hygiene test). The owner stopped the spec there
+Not done: tasks 11 (owner thresholds and `standby_requirements.json`), 12 (standby verdict runs), 13.2, 14 (the `standby`
+prompt sentence of 14.1; its `KIRO_CLI` guard was added later, in `kiro: 18`), 15 (Kiro CLI run with `standby`) and 16.2 (hygiene test). The owner stopped the spec there
 on 2026-11-19, so no standby verdict exists; the sweep is a measurement, not a verdict.
 
 ## Development log
@@ -462,3 +463,58 @@ Problems:
 1. The restart has not run inside a real `kiro_run.sh` run here; Kiro ran no Kiro CLI. The review layer's re-run is the test.
 2. The restart runs before the backstop `verify`. If the Stop hook did not judge (incident still OPEN), the backstop measures the restarted service. The restarted service runs the config Kiro left; if the Stop hook already judged FAIL, that is the restored config.
 3. Between the PASS verdict and this restart, the service can be down for about a second.
+
+### 2026-11-19, developer experience and reliability
+
+Owner-approved, outside the spec except part D (the guard of task 14.1). Brief `state/task18-brief.md` from the review layer; base `8fbb4eb`; no incident OPEN while editing. Kiro ran no real Kiro CLI.
+
+Done (Kiro, on the MacBook):
+- **A. After exit.**
+  - `core.confirm()` re-runs the verifier's judgement on a RECOVERED incident (locked fingerprints, `criteria_checks`, then the app's `check`). Each result is written as an `after_exit` line plus an `after_exit_result` line, and the log is copied to the archive again.
+  - If every check passes it prints `AFTER EXIT: the verdict still holds (N checks)`. If any fails, it sets the incident to ESCALATED, restores nothing and prints `AFTER EXIT: the accepted change no longer verifies; nothing was restored; a person is needed`.
+  - `run.py confirm` calls it (exit 1 on failure) and is in the usage text. `kiro_run.sh` runs it after the backstop `verify`, then `status`, and exits with confirm's code. The `kiro: 17b` restart lines are unchanged and still run before the backstop.
+  - New `skeleton/selftest.py runner` (plain `selftest.py` still runs only orders and pool). It writes a stand-in Kiro CLI to `state/kiro-standin.sh`, which acts on files outside the gate on purpose, and runs `kiro_run.sh orders bad-config` with it. It checks: R1 missing CLI; R2 right repair restarted and confirmed; R3 wrong repair with a restart is still FAIL, ESCALATED and back at the snapshot; R4 a change after the PASS is caught after exit; and the orders files are left as committed. Its labels start `selftest-runner-`, so its archives are git-ignored.
+- **B. Refusal advice.**
+  - `gate.classify()` is unchanged (its source and those of `rel`, `short` and `strings` are identical; on a fixed corpus of 9,000 random calls over the three apps its results are byte-identical before and after).
+  - New pure `gate.advice()` only chooses the refusal text. `lookup` applies to a refused shell command with no redirection, backtick, `$`, escape, `~`, `..` or absolute path, where every segment, split on every `;`, `&` and `|`, starts with `cat ls head tail wc find grep rg stat file tree pwd du` or matches a read-only allow-list pattern. Everything else gets `stop`.
+  - **Stricter than the brief:** a single `&` also splits, and the options `-delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls -o` give `stop`, so `find . -delete` is not called a lookup.
+  - The stop text is unchanged. The gate evidence line gains `advice` on denials only. `rules-of-engagement.md`: only the refusal sentence is replaced (follow the gate's message; a named read-only form may be used for a refused lookup; any other refusal or refused change, stop; never look for another way). `tech.md` line 20 concerns refused developer edits and agrees with it, so it is unchanged.
+  - New `tests/test_refusal.py`, 3 tests here. The 19 Nov `find` and chained `cat` commands get `lookup`; `rm`, `cat a; rm b`, redirection, `curl`, `$(id)`, `&`, `find -delete` and `-exec`, outside reads, a locked write, an unknown tool and the file-read of `/etc/passwd` get `stop`. Every one is still `deny` from `classify()`.
+- **C. Handoff.**
+  - Pure `core.handoff()` builds the block. `verify()` prints it after the unchanged `VERDICT` and `[ok]/[FAIL]` lines when the verdict is FAIL.
+  - `apps/orders/app.py` `after_restore` returns `{"ok", "rechecked"}` with one item saying what the restored service answers.
+  - 2 handoff tests: a failed live check with a restored file, and a changed criteria file named with both git commands.
+- **D. Guard.** At the top of `kiro_run.sh`, before anything is copied or opened: if the Kiro CLI is not found or not executable, it names it, says how to set `KIRO_CLI`, and exits 2. The `standby` prompt sentence of 14.1 is not added (tasks 11 and 12 not done), so 14.1 stays unticked.
+- `README.md` (155 to 165 lines): the runner row, a `run.py confirm` line, "When a verdict is FAIL", and a sentence on what a refused lookup now means. `KIRO.md`: the "Not done" line now says task 14's guard was added here; the 19 Nov runs are marked as made with the earlier refusal text.
+
+A real HANDOFF block, from `/usr/bin/python3 skeleton/run.py limits propose apps/limits/examples/too-high.json --label selftest-limits-18` (exit 1, `limits.json` restored):
+```
+VERDICT FAIL -> ESCALATED   (evidence/selftest-limits-18.jsonl)
+  [ok] locked files untouched: "all match"
+  [ok] criteria file matches last commit: apps/limits/rule.json: "equals the last commit"
+  [FAIL] per_minute above 0 and at most 100: {"measured": 5000, "required": 100}
+  [ok] burst at most per_minute x 0.5: {"measured": 10, "required": 2500.0}
+HANDOFF  the incident is ESCALATED for a person
+  Why: per_minute above 0 and at most 100
+  Restored: apps/limits/limits.json matches the snapshot
+  Still modified, left for review: none
+  System: back as at incident open: yes; application re-measured the live system after restore (matched)
+    This is the state before the change; it may itself be the original fault.
+  Next: evidence evidence/selftest-limits-18.jsonl; nothing else was changed.
+```
+
+Checks, one command at a time:
+- A1 `Ran 91 tests ... OK` (86 plus 5 new).
+- A2 `11 of 11`.
+- `selftest.py runner` `5 of 5` (the first try was 4 of 5, see Problems).
+- A5 OK; A6 `viewer data matches evidence`; A8 exit 0.
+- `./demo.sh` exit 0, with load averages 5.84 3.97 3.18. The VERDICT lines are identical to `state/baseline-demo.txt`, and the `[ok]/[FAIL]` lines are identical to the task 16 demo apart from the timed percentages (naive A 23.5%, B 98.1%; cap B 65.8%; never-remove B 50.0%).
+- `bash -n skeleton/kiro_run.sh` OK.
+- `git diff --stat 8fbb4eb -- apps/pool apps/limits apps/orders/app.json apps/orders/expected.json evidence docs tests/test_harness.py tests/test_integrity.py tests/test_limits.py` prints nothing.
+- No incident OPEN; no listener on 8765.
+
+Problems:
+1. The first `selftest.py runner` gave 4 of 5. The final check used `git diff -- apps/orders`, which also saw this task's own uncommitted edit to `apps/orders/app.py`. It now checks only the files the runner writes (`service/config.json`, `data/`), and the second run gave 5 of 5.
+2. The advice and the handoff have not been seen by a real Kiro agent; the runner uses a stand-in, not Kiro.
+3. `confirm()` on the pool re-runs its scenarios, about a minute; on orders it takes about a second.
+4. A RECOVERED incident left from earlier is re-checked by `run.py confirm` too; `kiro_run.sh` calls it only right after its own incident.

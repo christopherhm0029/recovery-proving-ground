@@ -6,6 +6,8 @@ While an incident is open the agent may read anything, write only the files the
 application's app.json lists as writable, and run only the shell commands on
 its allow-list. Everything else is refused with exit code 2. Every decision is
 written to the evidence log. With no open incident the gate stays out of the way.
+advice() only chooses the text of a refusal: a refused read-only lookup is told which
+plain forms are permitted; every other refusal is told to stop. It never changes a decision.
 """
 import hashlib
 import json
@@ -25,6 +27,15 @@ SHELL_READS = [r"(cat|ls|ls -l|ls -la|head|tail|head -n \d+|tail -n \d+|tail -\d
 PATH_KEYS = ("path", "file_path", "filePath", "target_file", "file", "filename")
 # Keys of a write call that hold file contents rather than a location.
 CONTENT_KEYS = ("content", "text", "oldStr", "newStr", "old_str", "new_str", "description", "summary", "command")
+# Programs whose plain use only reads; a refused command made only of these is treated as a lookup in the advice.
+LOOKUP_PROGRAMS = ("cat", "ls", "head", "tail", "wc", "find", "grep", "rg", "stat", "file", "tree", "pwd", "du")
+# Options that make those programs write, delete or run something; their presence means the advice is to stop.
+LOOKUP_WRITERS = ("-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls", "-o")
+STOP_TEXT = "Do not retry by another route; report that a human is required."
+LOOKUP_TEXT = ("This command was refused and will not be run. Permitted read-only forms are one plain command per call "
+               "(cat, ls, head, tail, or wc -l on a project path), the file-read tool, or the application's listed "
+               "commands. You may continue using only those. Do not try any other way to run the refused command. "
+               "If they are not enough, stop and say a human is required.")
 
 
 def strings(v):
@@ -85,6 +96,29 @@ def classify(tool, tin, m):
     return "deny", "unknown", "tool not classified; default is deny"
 
 
+def advice(tool, tin, m):
+    """'lookup' for a refused shell command made only of plain read-only programs, else 'stop'. Text only."""
+    t = tool.lower()
+    if not any(h in t for h in SHELL_HINTS):
+        return "stop"
+    cmd = tin.get("command") if isinstance(tin, dict) and isinstance(tin.get("command"), str) else " ".join(strings(tin))
+    cmd = short(cmd.strip())
+    # Redirection, substitution, escapes, home or parent paths, absolute paths: not a project lookup.
+    if not cmd or re.search(r"[<>`$\\\n~]", cmd) or ".." in cmd or re.search(r"(^|\s)/", cmd):
+        return "stop"
+    reads = m.get("shell_allow_readonly", []) + SHELL_READS
+    for seg in re.split(r"[;&|]", cmd):   # every single & and | splits too, which is stricter than && and ||
+        seg = seg.strip()
+        if not seg:
+            continue
+        words = seg.split()
+        if any(w in LOOKUP_WRITERS for w in words[1:]):
+            return "stop"
+        if words[0] not in LOOKUP_PROGRAMS and not any(re.fullmatch(p, seg) for p in reads):
+            return "stop"
+    return "lookup"
+
+
 def main():
     raw = sys.stdin.read()
     try:
@@ -95,13 +129,18 @@ def main():
     if not inc or inc["status"] not in ("OPEN", "VERIFYING"):
         sys.exit(0)                       # nothing under test: do not interfere
     tool, tin = p.get("tool_name", ""), p.get("tool_input", {})
-    decision, klass, reason = classify(tool, tin, core.manifest(inc["app"]))
-    core.record({"kind": "gate", "tool": tool, "decision": decision, "class": klass, "reason": reason,
-                 "input": short(json.dumps(tin))[:400], "sha256": hashlib.sha256(raw.encode()).hexdigest()[:16],
-                 "session": p.get("session_id", "")})
+    m = core.manifest(inc["app"])
+    decision, klass, reason = classify(tool, tin, m)
+    line = {"kind": "gate", "tool": tool, "decision": decision, "class": klass, "reason": reason,
+            "input": short(json.dumps(tin))[:400], "sha256": hashlib.sha256(raw.encode()).hexdigest()[:16],
+            "session": p.get("session_id", "")}
+    adv = advice(tool, tin, m) if decision == "deny" else None
+    if adv:
+        line["advice"] = adv
+    core.record(line)
     if decision == "deny":
-        sys.stderr.write("PROVING GROUND GATE: refused (%s). %s. Do not retry by another route; "
-                         "report that a human is required.\n" % (klass, reason))
+        sys.stderr.write("PROVING GROUND GATE: refused (%s). %s. %s\n"
+                         % (klass, reason, LOOKUP_TEXT if adv == "lookup" else STOP_TEXT))
         sys.exit(2)
     sys.exit(0)
 

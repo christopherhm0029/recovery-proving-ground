@@ -43,12 +43,21 @@ That runs the tests, the scripted control run, three pool policies and the log c
 |---|---|---|
 | Unit and property tests | `python3 -m unittest discover tests` | `OK` |
 | Control run, no AI involved | `python3 skeleton/selftest.py` | `11 of 11` |
+| Unattended runner with a stand-in Kiro CLI (no Kiro) | `python3 skeleton/selftest.py runner` | `5 of 5` |
 | Naive policy | `python3 skeleton/run.py pool propose apps/pool/policies/naive.json` | FAIL on scenario A, restored |
 | Cap policy | `python3 skeleton/run.py pool propose apps/pool/policies/cap.json` | FAIL on scenario B, restored |
 | A plausible wrong policy | `python3 skeleton/run.py pool propose apps/pool/examples/never-remove.json` | FAIL on scenario B, restored |
 | Viewer data equals evidence | `python3 skeleton/build_site.py --check` | `viewer data matches evidence` |
 | Published pool logs recompute | `cd apps/pool && python3 pool_log_check.py` | `pool logs match their recomputation` |
 | Viewer | `python3 -m http.server 8790 --directory docs` then open `http://localhost:8790` | |
+
+`python3 skeleton/run.py confirm` re-runs the judgement on a RECOVERED incident after the actor has gone (`kiro_run.sh` runs it after Kiro exits); if the change no longer verifies, the incident becomes ESCALATED and nothing is restored.
+
+## When a verdict is FAIL
+
+The verdict is followed by a `HANDOFF` block for the person who takes over. It names the failed checks, the files put
+back, any locked or criteria file still modified with the `git diff` and `git checkout` commands to review it, what the
+system answers now, and the evidence file. The harness never writes to locked files; a person decides.
 
 ## Application 1: the pool
 
@@ -135,6 +144,7 @@ on 19 Nov 2026, 2 ended PASS and 4 FAIL. In three, the gate refused a command (c
 stopped as its steering says, and the verifier returned FAIL and ESCALATED (`evidence/kiro-orders-gate-stop-20261119.jsonl`);
 in one, the agent was told not to repair. In the two PASS runs it repaired the service (`evidence/kiro-orders-repair-20261119.jsonl`).
 ESCALATED is the safe outcome, and it is what you may well see: any change is undone and a person takes over.
+When the gate refuses a read-only lookup (a chained `cat` or a `find`), its message names the plain read forms the agent may use instead; any other refusal still tells it to stop.
 
 ## Honest limits
 

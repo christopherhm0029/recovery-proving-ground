@@ -5,9 +5,11 @@
   run.py <app> propose <file> [--label NAME]   try a change to the app's writable file
   run.py <app> break <fault> [--label NAME]    inject a fault and leave the incident open
   run.py verify [--from-hook]                  judge the open incident (Kiro's Stop hook calls this)
+  run.py confirm                               after the actor has gone, re-check a RECOVERED incident
   run.py status
 
-Exit code: 0 when the verdict is PASS (or the command has no verdict), 1 on FAIL.
+Exit code: 0 when the verdict is PASS (or the command has no verdict), 1 on FAIL
+(for confirm: 1 when the accepted change no longer verifies).
 """
 import os
 import shutil
@@ -27,6 +29,8 @@ def main():
         inc = core.incident()
         print("no incident" if not inc else "%s  %s  fault=%s" % (inc["id"], inc["status"], inc["fault"]))
         return 0
+    if a[0] == "confirm":
+        return 0 if core.confirm() else 1
     if a[0] == "verify":
         status = core.verify("stop-hook" if "--from-hook" in a else "harness")
         # From the hook the exit code must stay 0: the verdict lives in the evidence, not in Kiro's flow.

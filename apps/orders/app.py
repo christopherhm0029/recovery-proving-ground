@@ -7,6 +7,7 @@ answer with expected.json. expected.json and the data files are locked.
 
 Faults:  bad-config     a typo points the service at a file that does not exist
          poison-record  a bad row in the data makes every request fail
+after_restore() reports what the restored service answers, beside whether it matches incident open.
 """
 import json
 import os
@@ -92,4 +93,8 @@ def after_restore(emit, observed):
     svc("restart")
     status, body = probe("/orders")
     emit({"kind": "service_state", "after": "restore", "status": status, "body": body})
-    return {"status": status, "body": body} == observed["after"]
+    same = {"status": status, "body": body} == observed["after"]
+    item = "orders service %s HTTP %s %s" % ("answers" if status else "does not answer: got", status,
+                                             "as at incident open" if same else "(at incident open: HTTP %s)"
+                                             % observed["after"]["status"])
+    return {"ok": same, "rechecked": [{"item": item, "result": "matched" if same else "not matched"}]}

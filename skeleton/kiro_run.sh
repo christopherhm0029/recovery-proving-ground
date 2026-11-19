@@ -5,12 +5,21 @@
 # The harness then runs the verifier itself as a backstop in case the Stop hook
 # did not finish. Usage: skeleton/kiro_run.sh pool | orders bad-config | orders poison-record
 # KIRO_CLI names the Kiro command-line binary (default: kiro-cli on PATH). PG_PROMPT overrides the prompt.
+# After Kiro exits, run.py confirm re-checks a RECOVERED verdict; the script's exit code is confirm's.
 cd "$(dirname "$0")/.." || exit 1
 export PYTHONDONTWRITEBYTECODE=1
 KIRO="${KIRO_CLI:-kiro-cli}"
 APP="${1:?usage: kiro_run.sh pool | orders <fault>}"
 FAULT="${2:-policy-trial}"
 LABEL="${PG_LABEL:-kiro-$APP-$FAULT-$(date +%H%M%S)}"
+
+# Fail closed before anything is copied or any incident is opened: the Kiro CLI must exist and be executable.
+case "$KIRO" in */*) FOUND="$KIRO" ;; *) FOUND="$(command -v "$KIRO")" ;; esac
+if [ -z "$FOUND" ] || [ ! -f "$FOUND" ] || [ ! -x "$FOUND" ]; then
+  echo "kiro_run.sh: Kiro CLI not found or not executable: $KIRO" >&2
+  echo "Install it, or set KIRO_CLI=/path/to/kiro-cli. Nothing was changed and no incident was opened." >&2
+  exit 2
+fi
 
 # The pool trial always starts from the untested naive policy, so the run can be repeated.
 [ "$APP" = "pool" ] && cp apps/pool/policies/naive.json apps/pool/policy.json
@@ -33,4 +42,7 @@ if [ "$APP" = "orders" ] && ! apps/orders/svc.sh status | grep -q '^running'; th
   apps/orders/svc.sh start
 fi
 /usr/bin/python3 skeleton/run.py verify    # backstop; prints 'incident is ...' if the Stop hook already judged it
+/usr/bin/python3 skeleton/run.py confirm   # a RECOVERED verdict must still hold now that Kiro has gone
+RC=$?
 /usr/bin/python3 skeleton/run.py status
+exit $RC

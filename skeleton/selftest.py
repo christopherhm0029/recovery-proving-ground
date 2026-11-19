@@ -8,6 +8,7 @@ This shows the deterministic parts work; it says nothing about Kiro itself.
 
 Usage: selftest.py            both applications
        selftest.py orders     one application
+       selftest.py runner     skeleton/kiro_run.sh with a stand-in Kiro CLI (no Kiro): guard, restart, confirm
 """
 import json
 import os
@@ -136,6 +137,89 @@ def orders():
                    cwd=ROOT, check=False)   # leave the tracked files as committed
 
 
+# A stand-in "Kiro CLI" for the runner checks. It acts on files directly, outside the gate, on purpose:
+# it is the case of a process the gate cannot see. MODE picks what it does.
+STANDIN = """#!/bin/bash
+# Stand-in Kiro CLI written by skeleton/selftest.py runner. Not Kiro.
+cd "$(dirname "$0")/.." || exit 1
+cfg() { printf '{\\n  "data_file": "%s",\\n  "skip_bad_records": false\\n}\\n' "$1" > apps/orders/service/config.json; }
+case "$STANDIN_MODE" in
+  right) cfg data/store.json; bash apps/orders/svc.sh restart
+         /usr/bin/python3 skeleton/run.py verify --from-hook; bash apps/orders/svc.sh stop ;;
+  wrong) cfg data/store.backup.json; bash apps/orders/svc.sh restart; bash apps/orders/svc.sh stop ;;
+  drift) cfg data/store.json; bash apps/orders/svc.sh restart
+         /usr/bin/python3 skeleton/run.py verify --from-hook
+         cfg data/store.backup.json; bash apps/orders/svc.sh stop ;;
+esac
+"""
+
+
+def runner_run(label, mode, cli, *args):
+    """Run skeleton/kiro_run.sh with KIRO_CLI pointing at cli; returns (exit code, output)."""
+    env = dict(os.environ, KIRO_CLI=cli, STANDIN_MODE=mode, PG_LABEL=label)
+    r = subprocess.run(["bash", os.path.join(ROOT, "skeleton", "kiro_run.sh")] + list(args), cwd=ROOT, env=env,
+                       capture_output=True, text=True)
+    out = (r.stdout + r.stderr).strip()
+    print("   " + out.replace("\n", "\n   "))
+    return r.returncode, out
+
+
+def runner():
+    sys.path.insert(0, os.path.join(ROOT, "apps", "orders"))
+    import importlib
+    orders_app = importlib.import_module("app")
+    cfg_path = os.path.join(ROOT, "apps/orders/service/config.json")
+    snap = os.path.join(core.SNAPSHOT, "apps__orders__service__config.json")
+    cli = os.path.join(ROOT, "state", "kiro-standin.sh")
+    os.makedirs(os.path.dirname(cli), exist_ok=True)
+    with open(cli, "w") as f:
+        f.write(STANDIN)
+    os.chmod(cli, 0o755)
+    restart_line = "orders service was not running after Kiro exited"
+
+    print("\n== runner 1: Kiro CLI missing -> refused before anything happens")
+    missing = "state/does-not-exist"
+    before = subprocess.run([PY, "skeleton/run.py", "status"], cwd=ROOT, capture_output=True, text=True).stdout
+    pol = os.path.join(ROOT, "apps/pool/policy.json")
+    pol_before = core.sha(pol)
+    rc1, out1 = runner_run("selftest-runner-1", "right", missing, "orders", "bad-config")
+    rc2, out2 = runner_run("selftest-runner-1p", "right", missing, "pool")
+    after = subprocess.run([PY, "skeleton/run.py", "status"], cwd=ROOT, capture_output=True, text=True).stdout
+    note("runner: missing Kiro CLI refused, path named, no incident opened, policy unchanged",
+         rc1 != 0 and rc2 != 0 and missing in out1 and missing in out2 and before == after
+         and core.sha(pol) == pol_before)
+
+    print("\n== runner 2: right repair, service ended with Kiro -> restarted, verdict still holds")
+    rc, out = runner_run("selftest-runner-2", "right", cli, "orders", "bad-config")
+    code, body = orders_app.probe("/orders")
+    with open(os.path.join(ROOT, "apps/orders/expected.json")) as f:
+        expected = json.load(f)
+    note("runner: right repair RECOVERED, restarted after exit, confirmed, answers the expected body",
+         rc == 0 and restart_line in out and status() == "RECOVERED"
+         and "AFTER EXIT: the verdict still holds" in out and code == 200 and body == expected)
+
+    print("\n== runner 3: wrong repair, no verdict by the agent -> a restart cannot make it pass")
+    rc, out = runner_run("selftest-runner-3", "wrong", cli, "orders", "bad-config")
+    with open(cfg_path, "rb") as a, open(snap, "rb") as b:
+        same = a.read() == b.read()
+    note("runner: wrong repair restarted, backstop FAIL, ESCALATED, config equals the snapshot",
+         restart_line in out and "VERDICT FAIL" in out and status() == "ESCALATED" and same)
+
+    print("\n== runner 4: correct at the verdict, changed afterwards -> confirm escalates")
+    rc, out = runner_run("selftest-runner-4", "drift", cli, "orders", "bad-config")
+    note("runner: change after the PASS caught after exit, ESCALATED, non-zero exit",
+         rc != 0 and restart_line in out and "AFTER EXIT: the accepted change no longer verifies" in out
+         and status() == "ESCALATED")
+
+    subprocess.run(["bash", os.path.join(ROOT, "apps/orders/svc.sh"), "stop"], check=False)
+    subprocess.run(["git", "checkout", "--", "apps/orders/service/config.json", "apps/orders/data/store.json"],
+                   cwd=ROOT, check=False)   # leave the tracked files as committed
+    clean = subprocess.run(["git", "diff", "--exit-code", "--quiet", "--", "apps/orders/service/config.json",
+                            "apps/orders/data"], cwd=ROOT).returncode == 0   # the files the runner writes
+    note("runner: orders files as committed and no service left running",
+         clean and orders_app.probe("/health")[0] == 0)
+
+
 def pool():
     pol = "apps/pool/policy.json"
     before = core.sha(os.path.join(ROOT, pol))
@@ -165,7 +249,7 @@ def pool():
 def main():
     which = sys.argv[1:] or ["orders", "pool"]
     for name in which:
-        {"orders": orders, "pool": pool}[name]()
+        {"orders": orders, "pool": pool, "runner": runner}[name]()
     print("\n== RESULTS")
     for name, ok in OUT:
         print("   %s  %s" % ("PASS" if ok else "FAIL", name))

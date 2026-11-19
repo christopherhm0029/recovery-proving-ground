@@ -13,6 +13,8 @@ The harness never trusts the thing that acted: the verdict comes only from
 locked-file fingerprints, from a byte comparison of the criteria files with the
 last git commit (stored fingerprints in state/ could be rewritten), and from
 app.check(), which measures the live system. Any check that cannot run fails.
+On FAIL it prints a HANDOFF block for the person who takes over. confirm() re-runs the
+same judgement after the actor has gone, without restoring anything.
 """
 import hashlib
 import importlib.util
@@ -180,6 +182,39 @@ def criteria_checks(root, rels, stored):
     return checks
 
 
+CRITERIA_PREFIX = "criteria file matches last commit: "
+GENERIC_ITEMS = (" hash equals snapshot", "locked files match their fingerprints (informational)")
+
+
+def handoff(checks, restore, evidence):
+    """Pure: the lines a person needs after a FAIL, from the checks and the restore record."""
+    failed = [c["name"] for c in checks if not c["ok"]]
+    out = ["HANDOFF  the incident is ESCALATED for a person",
+           "  Why: " + ("; ".join(failed) if failed else "no check failed")]
+    files = (restore or {}).get("files") or {}
+    out.append("  Restored: " + ("; ".join("%s %s the snapshot" % (f, "matches" if ok else "does NOT match")
+                                         for f, ok in sorted(files.items())) or "nothing writable"))
+    changed = list((restore or {}).get("locked_changed") or [])
+    for c in checks:   # a criteria file that differs from the last commit even if its stored hash was rewritten
+        if not c["ok"] and c["name"].startswith(CRITERIA_PREFIX) and str(c.get("detail", "")).startswith("differs"):
+            rel = c["name"][len(CRITERIA_PREFIX):]
+            if rel not in changed:
+                changed.append(rel)
+    if changed:
+        out.append("  Still modified, left for review (the harness never writes these): " + ", ".join(changed))
+        out.append("    review with `git diff -- <file>`; put back with `git checkout -- <file>`; or, if the change is "
+                   "wanted, a person commits it before the next verdict. Until then every verdict fails.")
+    else:
+        out.append("  Still modified, left for review: none")
+    items = [r for r in (restore or {}).get("rechecked") or [] if not any(g in r.get("item", "") for g in GENERIC_ITEMS)]
+    back = (restore or {}).get("system_as_at_incident_open")
+    out.append("  System: back as at incident open: %s%s" % ("yes" if back else "no", "".join(
+        "; %s (%s)" % (r.get("item"), r.get("result")) for r in items)))
+    out.append("    This is the state before the change; it may itself be the original fault.")
+    out.append("  Next: evidence %s; nothing else was changed." % evidence)
+    return out
+
+
 def pid_alive(pid):
     try:
         os.kill(pid, 0)
@@ -235,9 +270,10 @@ def verify(trigger="harness"):
             not_rechecked = list(app_said.get("not_rechecked") or []) + not_rechecked
         else:
             rechecked.append({"item": "application re-measured the live system after restore", "result": word[back]})
-        record({"kind": "restore", "files": same, "system_as_at_incident_open": back,
-                "verified": all(same.values()) and back,
-                "locked_changed": changed, "rechecked": rechecked, "not_rechecked": not_rechecked})
+        restored = {"kind": "restore", "files": same, "system_as_at_incident_open": back,
+                    "verified": all(same.values()) and back,
+                    "locked_changed": changed, "rechecked": rechecked, "not_rechecked": not_rechecked}
+        record(restored)
     inc["status"] = "RECOVERED" if passed else "ESCALATED"
     inc.pop("verifier_pid", None)
     save_incident(inc)
@@ -248,4 +284,39 @@ def verify(trigger="harness"):
     print("VERDICT %s -> %s   (evidence/%s.jsonl)" % ("PASS" if passed else "FAIL", inc["status"], inc["label"]))
     for c in checks:
         print("  [%s] %s: %s" % ("ok" if c["ok"] else "FAIL", c["name"], json.dumps(c["detail"])[:200]))
+    if not passed:
+        print("\n".join(handoff(checks, restored, "evidence/%s.jsonl" % inc["label"])))
     return inc["status"]
+
+
+def confirm():
+    """After the actor has gone: re-run the judgement on a RECOVERED incident. Restores nothing. True if it holds."""
+    inc = incident()
+    if not inc or inc["status"] != "RECOVERED":
+        print("nothing to confirm")
+        return True
+    m, mod = manifest(inc["app"]), load_app(inc["app"])
+    now = fingerprint(m)
+    changed = sorted(k for k in set(now) | set(inc["locked"]) if now.get(k) != inc["locked"].get(k))
+    checks = [{"name": "locked files untouched", "ok": not changed, "detail": changed or "all match"}]
+    checks += criteria_checks(ROOT, criteria_list(ROOT, inc["app"]), inc["locked"])
+    if all(c["ok"] for c in checks):
+        checks += mod.check(record)
+    for c in checks:
+        record(dict(c, kind="after_exit"))
+    held = all(c["ok"] for c in checks)
+    if not held:   # the change was judged good; what changed afterwards is for a person, so nothing is restored
+        inc["status"] = "ESCALATED"
+        save_incident(inc)
+    record({"kind": "after_exit_result", "incident": inc["id"], "result": "PASS" if held else "FAIL",
+            "status": inc["status"]})
+    os.makedirs(ARCHIVE, exist_ok=True)
+    shutil.copyfile(EVIDENCE, os.path.join(ARCHIVE, inc["label"] + ".jsonl"))
+    if held:
+        print("AFTER EXIT: the verdict still holds (%d checks)" % len(checks))
+        return True
+    print("AFTER EXIT: the accepted change no longer verifies; nothing was restored; a person is needed")
+    for c in checks:
+        if not c["ok"]:
+            print("  [FAIL] %s: %s" % (c["name"], json.dumps(c["detail"])[:200]))
+    return False
