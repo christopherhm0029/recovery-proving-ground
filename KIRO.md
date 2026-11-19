@@ -419,3 +419,22 @@ Problems:
 
 Done: the review layer's sixth run (committed orders prompt, `aa69539`) was stopped by a gate refusal of `find` and ended FAIL, ESCALATED. The README "With Kiro" lines now say the outcome varies (2 PASS, 4 FAIL of six runs) and that ESCALATED is the safe and likely outcome. The `KIRO.md` table has the sixth row, and the intro no longer says the added sentence makes the run pass; item 1 of the pass 2 Problems above is superseded by this run.
 Checks: A1 `Ran 86 tests ... OK`; A6 `viewer data matches evidence`; `git diff --stat aa69539 -- . ':!README.md' ':!KIRO.md'` prints nothing. Problems: the `wrong` run also had one gate refusal (`curl` of `/`) yet continued and passed, so "a refusal stops the run" holds for three runs, not all.
+
+### 2026-11-19, service outlives the agent's session (owner decision, outside the spec)
+
+Defect, found by the review layer with real Kiro CLI 3.2.1 runs on clean clones of `a9c2f45` (those runs are the review layer's, not Kiro's in the IDE): after `skeleton/kiro_run.sh orders bad-config` ended RECOVERED, the service was not running. The Stop hook's verifier measured it while Kiro's session was alive, a correct PASS, but when the Kiro CLI exited it ended the processes its tool calls had started, including the service the agent restarted with `apps/orders/svc.sh restart` (`nohup … &` keeps it in the caller's session). The review layer checked the fix below in a scratch clone with before and after Kiro CLI runs; Kiro ran no Kiro CLI and no `kiro_run.sh` for this entry.
+
+Done (Kiro, on the MacBook; base `a9c2f45`; no incident OPEN while editing):
+- `apps/orders/svc.sh`: `start()` now launches the service with `subprocess.Popen(..., start_new_session=True)`, stdin from `/dev/null`, stdout and stderr appended to `state/orders-service.log`, and the pid written to `state/orders.pid` as before. `stop`, `restart`, `status`, the usage line and the 0.7 s wait are unchanged. One top-comment line says why. No other file under `apps/` changed.
+- `README.md` "Honest limits": one bullet. A verdict is measured while the agent's session is alive, and the orders service is started in its own session so that it is still running after the agent exits.
+
+Checks, one command at a time:
+- `bash -n apps/orders/svc.sh` OK.
+- `svc.sh start`, then `status` gave `running pid 19347` and `/health` answered `{"status": "ok"}`. `ps` showed process group 19347, the service's own pid, which is not the calling shell's group 1840.
+- `svc.sh stop`, then `status` gave `stopped`, no listener was left on 8765, and the process was gone.
+- A1 `Ran 86 tests ... OK`; A2 `11 of 11` (all seven orders lines PASS, no listener left on 8765 afterwards); A5 OK; A6 `viewer data matches evidence`; A8 exit 0.
+- `git diff --stat a9c2f45 -- skeleton .kiro apps/pool apps/limits docs evidence tests demo.sh` prints nothing. No gate rule, allow-list, criteria file or threshold changed.
+
+Problems:
+1. That the service now outlives a Kiro session was shown by the review layer's runs only. Kiro's own checks show the new session and normal start and stop, not a run through the Kiro CLI.
+2. The service no longer shares a session with its caller, so closing that terminal does not stop it. `svc.sh stop` (and the harness) still does.
