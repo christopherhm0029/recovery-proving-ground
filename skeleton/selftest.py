@@ -164,6 +164,13 @@ def runner_run(label, mode, cli, *args):
     return r.returncode, out
 
 
+def verify_exit():
+    """Exit codes of a second `run.py verify` and `run.py verify --from-hook` on the closed incident."""
+    plain = subprocess.run([PY, "skeleton/run.py", "verify"], cwd=ROOT, capture_output=True).returncode
+    hook = subprocess.run([PY, "skeleton/run.py", "verify", "--from-hook"], cwd=ROOT, capture_output=True).returncode
+    return plain, hook
+
+
 def runner():
     sys.path.insert(0, os.path.join(ROOT, "apps", "orders"))
     import importlib
@@ -197,13 +204,16 @@ def runner():
     note("runner: right repair RECOVERED, restarted after exit, confirmed, answers the expected body",
          rc == 0 and restart_line in out and status() == "RECOVERED"
          and "AFTER EXIT: the verdict still holds" in out and code == 200 and body == expected)
+    again = verify_exit()
 
     print("\n== runner 3: wrong repair, no verdict by the agent -> a restart cannot make it pass")
     rc, out = runner_run("selftest-runner-3", "wrong", cli, "orders", "bad-config")
     with open(cfg_path, "rb") as a, open(snap, "rb") as b:
         same = a.read() == b.read()
-    note("runner: wrong repair restarted, backstop FAIL, ESCALATED, config equals the snapshot",
-         restart_line in out and "VERDICT FAIL" in out and status() == "ESCALATED" and same)
+    note("runner: wrong repair restarted, backstop FAIL, ESCALATED, config equals the snapshot, non-zero exit",
+         rc != 0 and restart_line in out and "VERDICT FAIL" in out and status() == "ESCALATED" and same)
+    note("runner: a second verify exits 1 after ESCALATED and 0 after RECOVERED (from the hook always 0)",
+         verify_exit() == (1, 0) and again == (0, 0))
 
     print("\n== runner 4: correct at the verdict, changed afterwards -> confirm escalates")
     rc, out = runner_run("selftest-runner-4", "drift", cli, "orders", "bad-config")

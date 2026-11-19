@@ -33,6 +33,8 @@ def main():
         return 0 if core.confirm() else 1
     if a[0] == "verify":
         status = core.verify("stop-hook" if "--from-hook" in a else "harness")
+        if status is None and core.incident():   # already judged: the exit code still reports how it ended
+            status = core.incident()["status"]
         # From the hook the exit code must stay 0: the verdict lives in the evidence, not in Kiro's flow.
         return 0 if "--from-hook" in a or status != "ESCALATED" else 1
     app, cmd = a[0], a[1] if len(a) > 1 else ""

@@ -518,3 +518,39 @@ Problems:
 2. The advice and the handoff have not been seen by a real Kiro agent; the runner uses a stand-in, not Kiro.
 3. `confirm()` on the pool re-runs its scenarios, about a minute; on orders it takes about a second.
 4. A RECOVERED incident left from earlier is re-checked by `run.py confirm` too; `kiro_run.sh` calls it only right after its own incident.
+
+### 2026-11-19, cold-start corrections
+
+Owner-approved, from the review layer's cold-start test (brief `state/task19-brief.md`; base `4c975a3`). No gate decision, allow-list, criteria, threshold or steering change. Kiro ran no real Kiro CLI. No incident was OPEN while editing.
+
+Done (Kiro, on the MacBook):
+- **Exit codes.** `skeleton/kiro_run.sh` now exits 0 only when the final status is `RECOVERED` and `run.py confirm` held. It exits 1 when the incident ended `ESCALATED` (including a failed confirm), and 2 when the Kiro CLI is missing (unchanged). Before, it exited 0 after a FAIL because confirm prints `nothing to confirm`. `run.py verify` on an already closed incident now exits 1 when it is `ESCALATED` and 0 when `RECOVERED`; `--from-hook` still exits 0 in every case, and `core.verify()` is unchanged.
+- **Evidence not overwritten.** In `core.open_incident`, when no `--label` is given and `evidence/<label>.jsonl` exists, the next free name (`-2`, `-3`, …) is taken. An explicit `--label` behaves as before. New `tests/test_evidence_labels.py` has 2 tests in a temporary directory with the six `core` paths patched and the clock fixed to one second.
+- **Runner cover.** `selftest.py runner`: R3 (wrong repair) now requires a non-zero runner exit. A new check runs a second `run.py verify` after the ESCALATED and the RECOVERED incident and expects exit 1 and 0, with `--from-hook` 0 both times.
+- **`README.md`** (165 to 185 lines):
+  - A "Verdicts, statuses and exit codes" table and paragraph.
+  - Orders "By hand" now says `break` starts the service, names the `data_file` key, and says how to try again after a FAIL. A "Back to a clean state" block follows.
+  - "Adding a third application" is now "Adding another application", with the commit-first rule, the three return shapes, and the `fault=None` / `-trial-` note.
+  - A line on `/usr/bin/python3` against `python3`.
+  - Corrected, not in the brief: the `apps/limits` example no longer says the check lines are the last lines, since `kiro: 18` the HANDOFF block follows them.
+
+Every added README command was run here before it was written:
+- **By hand, with `python3` (3.14.7; `/usr/bin/python3` is 3.9.6):** with the service stopped, `orders break bad-config` started it (`running`, `/orders` answered the missing-file error). The wrong repair (`data/store.backup.json`) then gave `VERDICT FAIL -> ESCALATED` and the HANDOFF block. A second `break` reset the config to the known-good file before typo-ing it again. The right repair gave `VERDICT PASS -> RECOVERED`.
+- **Exit codes:** `run.py confirm` printed `AFTER EXIT: the verdict still holds (6 checks)`, exit 0. `verify` on the RECOVERED incident exited 0. `verify` after `break poison-record` without a repair exited 1. `KIRO_CLI=state/does-not-exist bash skeleton/kiro_run.sh orders bad-config` exited 2 and opened no incident.
+- **Clean state:** after `break poison-record`, `git status` showed `M apps/orders/data/store.json`. The clean-state block (`svc.sh stop`, `git checkout -- apps/orders apps/pool/policy.json`, `status`) left `git status --short apps/orders apps/pool/policy.json` empty and no listener on 8765.
+- **Labels:** three `limits propose too-high.json` runs in the same second wrote `limits-trial-20261119-234756.jsonl`, `…-2.jsonl` and `…-3.jsonl`, and `status` showed `fault=None`.
+
+Checks, one command at a time:
+- A1 `Ran 93 tests ... OK` (91 plus 2).
+- A2 `11 of 11`.
+- `selftest.py runner` `6 of 6`.
+- A5 OK; A6 `viewer data matches evidence`; A8 exit 0.
+- `./demo.sh` exit 0, with load averages 3.65 3.94 3.90. Its VERDICT lines are identical to `state/baseline-demo.txt` (naive A 23.4%, B 97.9%; cap B 65.8%; never-remove B 50.0%).
+- `bash -n skeleton/kiro_run.sh` OK.
+- `git diff --stat 4c975a3 -- apps .kiro docs evidence skeleton/gate.py tests/test_harness.py tests/test_integrity.py tests/test_limits.py` prints nothing.
+- No incident OPEN.
+
+Problems:
+1. The README checks above left six untracked run logs in `evidence/` (three `limits-trial-20261119-234756*`, two `orders-bad-config-20261119-2330*` and one `orders-poison-record-20261119-234729`), beside `limits-trial-20261119-165816` from task 16. They are not staged, as the README now says of run logs.
+2. Labels avoid an existing file only. Two runs open at the same time would still share `state/` and one archive name; the harness handles one incident at a time.
+3. The README's `kiro_run.sh` exit codes were checked here with the stand-in CLI and the missing-CLI case, not with a real Kiro CLI.

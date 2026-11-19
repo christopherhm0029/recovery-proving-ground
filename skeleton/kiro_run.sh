@@ -5,7 +5,8 @@
 # The harness then runs the verifier itself as a backstop in case the Stop hook
 # did not finish. Usage: skeleton/kiro_run.sh pool | orders bad-config | orders poison-record
 # KIRO_CLI names the Kiro command-line binary (default: kiro-cli on PATH). PG_PROMPT overrides the prompt.
-# After Kiro exits, run.py confirm re-checks a RECOVERED verdict; the script's exit code is confirm's.
+# After Kiro exits, run.py confirm re-checks a RECOVERED verdict. Exit 0 only if the incident is RECOVERED and
+# confirm held; 1 when it ended ESCALATED (including a failed confirm); 2 when the Kiro CLI is missing.
 cd "$(dirname "$0")/.." || exit 1
 export PYTHONDONTWRITEBYTECODE=1
 KIRO="${KIRO_CLI:-kiro-cli}"
@@ -44,5 +45,7 @@ fi
 /usr/bin/python3 skeleton/run.py verify    # backstop; prints 'incident is ...' if the Stop hook already judged it
 /usr/bin/python3 skeleton/run.py confirm   # a RECOVERED verdict must still hold now that Kiro has gone
 RC=$?
-/usr/bin/python3 skeleton/run.py status
-exit $RC
+STATUS="$(/usr/bin/python3 skeleton/run.py status)"
+echo "$STATUS"
+[ "$RC" -eq 0 ] && echo "$STATUS" | grep -q '  RECOVERED  ' && exit 0
+exit 1

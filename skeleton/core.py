@@ -101,8 +101,14 @@ def open_incident(app, fault, label=None):
         shutil.copyfile(os.path.join(ROOT, rel), os.path.join(SNAPSHOT, rel.replace("/", "__")))
         snap[rel] = sha(os.path.join(ROOT, rel))
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    if not label:   # an automatic label never reuses an existing evidence file; an explicit one may, on purpose
+        base = label = "%s-%s-%s" % (app, fault or "trial", stamp)
+        n = 1
+        while os.path.exists(os.path.join(ARCHIVE, label + ".jsonl")):
+            n += 1
+            label = "%s-%d" % (base, n)
     inc = {"id": "%s-%s" % (app, stamp), "app": app, "fault": fault, "status": "OPEN",
-           "label": label or "%s-%s-%s" % (app, fault or "trial", stamp),
+           "label": label,
            "locked": fingerprint(m), "snapshot": snap, "observed": observed}
     save_incident(inc)
     record({"kind": "incident_open", "incident": inc["id"], "app": app, "title": m["title"], "fault": fault,

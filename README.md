@@ -31,7 +31,7 @@ was re-checked and what was not. The viewer draws only the evidence log.
 ## Run it
 
 Needs Python 3.9 or later on macOS or Linux and a git checkout of this repository. No packages to install. Everything runs on `127.0.0.1`.
-Verdicts compare the criteria files with the last commit, so a copy without `.git` fails every verdict on purpose.
+Verdicts compare the criteria files with the last commit, so a copy without `.git` fails every verdict on purpose. Scripts and hooks call `/usr/bin/python3` (the macOS system Python, 3.9); the `python3` in this README may be a newer one. Both work.
 
 ```bash
 ./demo.sh
@@ -53,11 +53,21 @@ That runs the tests, the scripted control run, three pool policies and the log c
 
 `python3 skeleton/run.py confirm` re-runs the judgement on a RECOVERED incident after the actor has gone (`kiro_run.sh` runs it after Kiro exits); if the change no longer verifies, the incident becomes ESCALATED and nothing is restored.
 
+## Verdicts, statuses and exit codes
+
+| Result | Incident status | Meaning |
+|---|---|---|
+| PASS | `RECOVERED` | the change is kept |
+| FAIL | `ESCALATED` | the change is undone; a person is needed |
+| | `OPEN` | waiting for a verdict |
+
+`run.py propose`, `assess`, `verify` and `confirm` exit 0 on PASS and 1 on FAIL. `kiro_run.sh` exits 0 when the incident is `RECOVERED` and the after-exit check held, 1 when it ended `ESCALATED`, and 2 when the Kiro CLI is missing.
+`run.py verify --from-hook` always exits 0 by design: the verdict is in the evidence. `./demo.sh` exits 0 when its three policies FAIL, because those FAILs are the expected result.
+
 ## When a verdict is FAIL
 
-The verdict is followed by a `HANDOFF` block for the person who takes over. It names the failed checks, the files put
-back, any locked or criteria file still modified with the `git diff` and `git checkout` commands to review it, what the
-system answers now, and the evidence file. The harness never writes to locked files; a person decides.
+The verdict is followed by a `HANDOFF` block for the person who takes over. It names the failed checks, the files put back, any locked or criteria file
+still modified with the `git diff` and `git checkout` commands to review it, what the system answers now, and the evidence file. The harness never writes to locked files; a person decides.
 
 ## Application 1: the pool
 
@@ -81,26 +91,36 @@ A small service is broken for real (a config typo, or a bad data record). The re
 `apps/orders/expected.json` (3 orders). By hand:
 
 ```bash
-python3 skeleton/run.py orders break bad-config     # the config now points at a file that does not exist
-# edit apps/orders/service/config.json
+python3 skeleton/run.py orders break bad-config     # starts the service itself; the config now points at a missing file
+# edit the "data_file" key in apps/orders/service/config.json
 bash apps/orders/svc.sh restart
 python3 skeleton/run.py verify
 ```
 
 The right repair (`data_file` back to `data/store.json`) gives PASS and is kept. A repair that answers HTTP 200 with
-the wrong data (for example `data/store.backup.json`: 2 orders instead of 3) gives FAIL and is undone.
+the wrong data (for example `data/store.backup.json`: 2 orders instead of 3) gives FAIL and is undone. To try again after a FAIL, run `break` again: it resets to a known-good service and injects the fault again.
 
-## Adding a third application
+Back to a clean state:
+```bash
+bash apps/orders/svc.sh stop
+git checkout -- apps/orders apps/pool/policy.json
+python3 skeleton/run.py status
+```
+The `poison-record` fault leaves `apps/orders/data/store.json` modified on purpose, and an accepted change stays in the writable file for you to commit or discard. Untracked files under `evidence/` are your run logs.
+
+## Adding another application
 
 Create `apps/<name>/app.json` (what is writable, what is locked, which file is the criteria) and `apps/<name>/app.py`
 with `inject(fault, emit)`, `check(emit)` and `after_restore(emit, observed)`. `apps/limits` is a working example; nothing in `skeleton/` was changed for it.
+Commit the criteria file and `app.json` before the first verdict; otherwise the verdict fails with "lock cannot be established".
+`check(emit)` returns a list of `{"name", "ok", "detail"}`; `inject(fault, emit)` returns what it observed (a dict, `{}` if nothing); `after_restore(emit, observed)` returns `True`/`False` or `{"ok", "rechecked"}`.
 
 ```bash
 python3 skeleton/run.py limits propose apps/limits/examples/too-high.json
 ```
 
-The last lines are `[FAIL] per_minute above 0 and at most 100: {"measured": 5000, "required": 100}` and
-`[ok] burst at most per_minute x 0.5`, after `VERDICT FAIL -> ESCALATED`; `apps/limits/limits.json` is restored.
+After `VERDICT FAIL -> ESCALATED` come `[FAIL] per_minute above 0 and at most 100: {"measured": 5000, "required": 100}`, `[ok] burst at most per_minute x 0.5` and the HANDOFF block; `apps/limits/limits.json` is restored.
+Without a fault, `propose` shows `fault=None` in `run.py status` and a `-trial-` label on the evidence file.
 
 ## Supporting evidence: the standby experiment
 
