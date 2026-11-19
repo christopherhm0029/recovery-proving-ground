@@ -278,7 +278,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 8.5 Commit locally: `kiro: 8`, staging only what changed after `kiro: 1`: `tests/test_standby.py` (if changed), `KIRO.md` and `.kiro/specs/verified-adaptive-resilience/tasks.md` (tick changes) by name; `design.md`, `requirements.md` and `.config.kiro` are not staged
     - _Requirements: 7.7, 7.9, 7.10_
 
-- [ ] 9. Exploratory sweep
+- [x] 9. Exploratory sweep
   - Keeps green: A1, A2, A5, A6, A8. No scenario parameter, tolerance, strategy parameter or policy value changes after the first run. If any metric has no reproducible ordering, report it and stop (criterion 3.8); task 10 then asks the owner.
   - [x] 9.1 Create `apps/pool/sweep.py` with `run`
     - Four strategies by scenarios C and D by repeats 1 to 3 under the `sweep-<strategy>.json` policies; interleaved by repeat; files `evidence/standby-sweep-v<N>-<strategy>-<scenario>-r<k>.jsonl` (match neither `selftest-*` nor `demo-*`); refuses to overwrite; first line `sweep_run` with `exploratory: true`, `verdict: null`, `incident: null`, `config_sha256`, `prereg_sha256`, `git_head`; opens no incident; stops on `StandbyPortBusy` without writing a file; before the first run it compares the Pre-registration section hash of the working `design.md` with the one at commit `kiro: 1` and refuses to run if they differ
@@ -307,24 +307,24 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 9.8 Pre-sweep gate and tooling commit
     - A1, A2, A5, A6, A8 green; `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` empty; no incident OPEN; commit the tooling as `kiro: 9.8` (so `git_head` in the raw files contains `sweep.py`); the design pre-registration hash from 1.5 still matches
     - _Requirements: 3.7, 7.9, 8.7_
-  - [ ] 9.9 Run the sweep (B1)
+  - [x] 9.9 Run the sweep (B1)
     - `/usr/bin/python3 apps/pool/sweep.py run` with a timeout of 1800000 ms (about 10 minutes, 24 runs); then `ls evidence/standby-sweep-v1-*.jsonl | wc -l` prints 24; `lsof -nP -iTCP:8811-8815 -sTCP:LISTEN` empty. Do not change any parameter. If a run aborts, stop and report; do not retune
     - _Requirements: 2.9, 2.10, 2.11, 2.12, 2.17, 3.3, 3.4, 3.5, 3.7_
-  - [ ] 9.10 Produce the table and run the content checks (B2, B3, B4)
+  - [x] 9.10 Produce the table and run the content checks (B2, B3, B4)
     - `/usr/bin/python3 apps/pool/sweep.py table`; `grep -rniE '[$£€]|\bprice\b|\bsaving' evidence/standby-sweep-* .kiro/specs README.md docs` prints nothing
     - _Requirements: 3.6, 3.8, 3.11, 5.10_
-  - [ ] 9.11 Fill the "Sweep results" section of `design.md` (only that section)
+  - [x] 9.11 Fill the "Sweep results" section of `design.md` (only that section)
     - Paste the `table` output unedited; one mechanism sentence per measured difference with a cause and a quantity; the reactive shortfall versus Warm_Up result; change log stays "none yet"; the Pre-registration section hash is unchanged (`awk` command of 1.5)
     - _Requirements: 3.6, 3.10, 3.11, 3.9_
-  - [ ] 9.12 Reproducibility gate
+  - [x] 9.12 Reproducibility gate
     - State in the report, per metric, whether the ordering is reproducible in 3 of 3 repeats. If any metric is not, say so, change nothing, and stop for the owner (task 10). If none is reproducible, task 11 must not create the locked file
     - _Requirements: 3.8, 3.9, 4.11_
-  - [ ] 9.13 Verify task 9
+  - [x] 9.13 Verify task 9
     - A1, A2, A5, A6, A8 (A8 reads only published logs, which do not include the sweep yet); `git diff --exit-code apps/pool/sweep_scenarios.json apps/pool/policies` (no change since 8.2)
     - _Requirements: 9.1, 9.2, 9.5, 9.6, 9.11_
-  - [ ] 9.14 Append the dated `KIRO.md` entry (task 9)
+  - [x] 9.14 Append the dated `KIRO.md` entry (task 9)
     - _Requirements: 7.8_
-  - [ ] 9.15 Commit locally: `kiro: 9`, staging `evidence/standby-sweep-v1-*.jsonl`, `design.md`, `KIRO.md` and `tasks.md` by name
+  - [x] 9.15 Commit locally: `kiro: 9`, staging `evidence/standby-sweep-v1-*.jsonl`, `design.md`, `KIRO.md` and `tasks.md` by name
     - _Requirements: 7.9, 7.10_
 
 - [ ] 10. OWNER CHECKPOINT: sweep review, go or no-go

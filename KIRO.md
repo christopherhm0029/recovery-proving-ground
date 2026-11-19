@@ -189,3 +189,42 @@ Problems and decisions:
 2. H5 is printed once per reactive C repeat. No aggregate is formed; the design names none.
 3. Values are compared after rounding the difference to 6 decimals, so float noise (for example 4.2 - 3.2 = 1.0000000000000004) does not turn a difference of exactly the tolerance into "not tied" or "inconsistent".
 4. `table` and `publish` refuse unless all 24 files of the version exist and each starts with its own `sweep_run` line.
+
+### 2026-11-19, task 9, part two (9.9 to 9.15): sweep recorded, table, results
+
+Done (Kiro, on the MacBook, from `state/task9b-brief.md`; base `420334c`). `sweep.py run` was not run again.
+- 9.9 (record): on the owner's decision the 24 runs were made on the owner's Mac mini, not this laptop, because the laptop was under load. The review layer (Claude) first reviewed commits 694789f, fa6fdf3, 21e7b69 and 420334c. It then made a fresh git clone at 420334ca72b2e83fcea9dc810199585090f74065 on the mini, with a clean tree, and A1 (83 tests OK), A2 (11 of 11), A5, A6 and A8 green there. It ran `/usr/bin/python3 apps/pool/sweep.py run` once: start 2026-11-18 23:56:50, end 2026-11-19 00:05:09, exit 0, 24 of 24 files, load average about 1.5 before and after, and no listener on 8811-8815 and no pool process afterwards. The 24 files were copied to `evidence/` here. It was a single attempt; no run was repeated.
+- Checked here from the files:
+  - `shasum -a 256 -c state/sweep-mini.sha256` gives 24 of 24 OK.
+  - Every first line is `sweep_run` with `exploratory: true`, `verdict: null`, `incident: null`, `version` 1, `git_head` 420334ca…, `prereg_sha256` 7fae2f41… and `config_sha256` 44df728d…, and the file names match their `sweep_run` fields.
+  - `state/sweep-mini.log` shows the 24 runs in interleaved order and `exit=0`.
+  - `pool_log_check.check_lines` passes on all 24 raw files (pairing, node-seconds, availability, request counts).
+  - No raw file was edited, renamed, reordered or deleted.
+- 9.10:
+  - `/usr/bin/python3 apps/pool/sweep.py table` exit 0; the output is kept in `state/sweep-table-v1.txt`.
+  - The content check `grep -rniE '[$£€]|\bprice\b|\bsaving' evidence/standby-sweep-* .kiro/specs README.md docs` did **not** print nothing, so it failed as written. All 12 matching lines are in `.kiro/specs` and are the same 12 before and after the 9.11 edit: three requirement lines that forbid money wording, two design lines describing the money scan, and seven check-command lines (six in `tasks.md`, one in `design.md`) whose `$` (`'^kiro: 1$'`, `$?`) or quoted pattern matches `[$£€]`. `evidence/standby-sweep-*`, `README.md` and `docs` have no match. On the owner's decision in chat this is recorded as failed-as-written and nothing was changed.
+- 9.11: only the "Sweep results" section of `design.md` was edited. It holds:
+  - the complete `table` output, pasted unedited (verified byte for byte);
+  - one mechanism sentence per measured difference, with quantities from the raw files;
+  - the "Predictions as they fell" table for H1 to H7;
+  - the reproducibility table;
+  - the reactive shortfall table.
+
+  The change log is still "none yet". The Pre-registration hash is unchanged (7fae2f41d4e80d462d2eefe9aef298782d0c03ccca07f2f9b9cdbb25c8512d2d), and the text outside the section is unchanged.
+- 9.12 (criterion 3.8): seven metrics have the same ordering in 3 of 3 repeats: C availability, C seconds below four serving, C seconds to first serving, C node-seconds, D seconds below four serving (all tied), D seconds to first serving and D node-seconds. **D availability is not reproducible** (`none` vs `prepared` worse, worse, tied; `prepared` vs `reactive` tied, better, better). Nothing was tuned or changed. This is for the owner at task 10.
+
+Predictions as they fell:
+- H1: order held, `reactive` cost outside its range (9.56 to 9.74 against 6.7 to 8.4).
+- H2: order held, `prepared` cost outside its range (14.24 to 14.55 against 10.5 to 13.5).
+- H3: direction held, size did not (`none` 64.7 to 65.6% and `reactive` 67.5 to 72.2% against 84.5 to 89.0, spread 25 to 26 points against about 3.3, and reproducible rather than tied).
+- H4: partly (`reactive` 4.81 and 4.84 above 4.8, `none` 9.33 to 9.42 above 8.3).
+- H5: **inconsistent** in all three repeats (difference 1.76 to 1.84 s against 1.0 s; detection 0.08 to 0.13 s against 0.25 to 1.3).
+- H6: held except `prepared` C repeat 1 (4.2 s against 4.3 to 6.8).
+- H7: four-way tie on seconds below four serving held; D availability below every range and not tied.
+
+Checks (9.13, one command at a time): A1 `Ran 83 tests ... OK`; A2 `11 of 11`; A5 OK; A6 `viewer data matches evidence`; A8 exit 0. `git diff --exit-code apps/pool/sweep_scenarios.json apps/pool/policies` is empty. No listener on 8811-8815; no incident OPEN; nothing published (`docs/data` has no sweep file).
+
+Problems:
+1. The 9.10 content check fails as written because `.kiro/specs` contains the rule text and the check commands themselves (see above). It was recorded, not changed.
+2. Several pre-registered predictions did not hold (H1 `reactive`, H2 `prepared`, H3 size, H4, H5, H6 `prepared` C r1, H7 availability). They are reported in `design.md` as they fell; no hypothesis, tolerance, parameter or definition was changed.
+3. The tick lines show ticks of 0.74 to 0.82 s on average (longest 1.98 s) between 8 and 13.5 s in C `reactive`, against the nominal 0.25 s. This is a measured fact used in one mechanism sentence; it is not a new definition.
