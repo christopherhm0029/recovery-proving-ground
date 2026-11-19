@@ -244,3 +244,66 @@ Done (Kiro, on the MacBook; base `154bb89`, verified by the review layer). 10.1 
 The plan order changes on the owner's decision (task 13 before tasks 11 and 12), so no `standby_requirements.json`, no thresholds and no standby verdict run exist yet.
 
 Problems: none.
+
+### 2026-11-19, task 13: Viewer and publishing (13.2 not done)
+
+Done (Kiro, on the MacBook, from `state/task10-13-brief.md` and `state/task13-review.md`; base `e2b2802`). Nothing was pushed, deployed or uploaded. Kiro started no server.
+- 13.1: `cd apps/pool && /usr/bin/python3 sweep.py publish` wrote the 24 raw sweep files to `docs/data/sweep/` (byte copies of `evidence/`) and `docs/data/sweep.json` (file, sha256, strategy, scenario, repeat). This is local publishing into `docs/data/` only.
+- 13.2 is **not done** and stays unticked. It needs the standby verdict run of task 12.2, which does not exist because tasks 11 and 12 come later on the owner's decision. `skeleton/build_site.py` is untouched.
+- 13.3 to 13.5, in `docs/viewer.js` (220 to 456 lines), `docs/viewer.css` (93 to 119) and `docs/index.html` (37 to 38):
+  - **Sweep runs in the list:** after the six existing runs, a compact "Exploratory sweep, no verdict" list. There is one small group per scenario (C, then D), with the four strategies and short buttons r1 to r3. A sweep run's banner reads EXPLORATORY and quotes its `sweep_run` line (verdict null, incident null); it is never shown as a verdict.
+  - **Map:** for runs with a standby, the map widens to 800 and draws n5. Its label (not started, warming, serving or stopped) comes from the tick's `standby` field and the standby lines before it, in file order. The box and a caption say "warm-up 3.0 s is a stand-in for real start-up cost", with 3.0 taken from `scenario_start.standby_warmup_s`.
+  - **Counters:** a node-seconds counter with one decimal that never decreases, and the whole-run total recomputed from the start and stop lines.
+  - **Final position:** the slider gains one position after the last tick. It applies the remaining lines up to `scenario_end` (n5 "stopped", counter equal to the sum of the intervals) and shows the `t` of the `standby_stop` line, or "end of run (scenario_end)" when there is none.
+  - **Wording:** "3 of 4 core nodes in service · standby serving".
+  - **Timeline:** entries for the second fault and every `standby_*` line. The start line shows its reason, so `prepared`'s early warning is visible.
+  - **Comparison card:** "Standby strategies compared (exploratory sweep, no verdict)", "3 repeats, one machine".
+    - C and D are stacked with equal weight, neither hidden nor collapsed.
+    - Each metric has its own block with all three repeats and "same ordering in 3 of 3 repeats" or not, judged with the pre-registered tolerances.
+    - C shows the three H5 lines.
+    - Each scenario has a headline built only from computed lowest-to-highest values.
+
+  All of these are computed in the page with ports of the `standby.py` and `sweep.py` formulas, in file order. Runs without a standby draw exactly as before. Requests go only to `data/`, and the page uses no library and no web font.
+- Checks Kiro ran, from scripts in git-ignored `state/`, with Node used as a local check only and not a project dependency:
+  - The page's formulas equal the Python results on all 24 logs: 99 values, 0 differences.
+  - All 30 runs render in a minimal fake DOM with no error.
+  - The 6 existing runs give 0 of 402 frames different from the committed `viewer.js`.
+  - All 24 sweep runs end "stopped" or "not started" with the counter equal to the whole-run total.
+
+13.7, Reviewer_Width_Check, by the owner's review layer (Claude), not the owner in person, in a browser served from `docs/` on 127.0.0.1:8790 (server started and stopped by the review layer):
+- **Width:** at a 375 x 812 CSS-pixel viewport, with `sweep/standby-sweep-v1-prepared-C-r2.jsonl` open and the comparison card on the page, `document.documentElement.scrollWidth` = 375 (`window.innerWidth` 375, widest element right edge 359). **PASS** (375 or less).
+- **Requests:** no console error. Every request goes to `data/` under the same origin (runs.json, sweep.json, the 6 + 24 logs).
+- **Comparison card:** all 32 values for C and D, the "same ordering" results (D availability: not the same ordering) and the three H5 lines (inconsistent) equal `sweep.py table` at 154bb89.
+- **Prepared C r2 replay:**
+  - n5 goes not started → warming → serving, and the counter never decreases.
+  - The timeline shows the slow fault 2.99 s, the start 4.34 s with its early-warning reason, the join 7.94 s, the death 11.00 s, the removal 11.13 s and the stop 19.54 s.
+  - 1937 of 2176 requests were answered correctly (89%).
+- **Reactive C r1:** it replays its start at the removal and the late join.
+- **pool-cap (a run without standby):** unchanged, with viewBox 640, no n5 and no counter.
+
+The review found four defects. All four are fixed in the viewer files only, and the fixes were checked again with the scripts above:
+1. **Misleading count.** "3 of 4 nodes in service" while n5 served now reads "3 of 4 core nodes in service · standby serving" for standby runs. Runs without a standby keep the old wording.
+2. **Replay end.** The replay did not reach the end of the run. The new final position shows n5 "stopped", the counter equal to the whole-run total (15.2 against 15.20 in prepared C r2) and the `standby_stop` line's `t` (19.54 s).
+3. **Stand-in label.** It said "3 s" and now prints "3.0 s", from `scenario_start.standby_warmup_s`.
+4. **Run list.** 24 full sweep cards are replaced by the compact per-scenario group. The six existing run cards are unchanged.
+
+The width was not re-measured in a browser after these fixes; the compact list and the wording are the only layout changes. Timeline rows stay in file order, one per log line, as the review asked.
+
+Checks:
+- 13.6 (after the fixes): `pool_log_check.py` exit 0, 28 `ok`, 0 FAIL; `build_site.py --check` prints `viewer data matches evidence`; the money grep over `docs`, `README.md` and `evidence/standby-sweep-*` finds nothing.
+- 13.8, one command at a time:
+  - A1 `Ran 83 tests ... OK`.
+  - A2 `11 of 11`.
+  - A3 naive FAIL, A 23.8%, B 98.1%, policy restored.
+  - A4 cap FAIL, A 100.0%, B 65.8%, policy restored.
+  - A5 OK.
+  - A6 `viewer data matches evidence`.
+  - A7 `./demo.sh` exit 0, VERDICT lines identical to `state/baseline-demo.txt`, `--fields` equal for naive, cap and never-remove.
+  - A8 exit 0.
+  - `wc -l`: `viewer.js` 456, `viewer.css` 119, `index.html` 38.
+  - No listener on 8811-8815; no incident OPEN.
+
+Problems:
+1. 13.2 is not done (no verdict run). Top-level task 13 therefore stays unticked.
+2. Two defects of my own were caught by my checks before the review: a name clash (`show`) that would have stopped the page loading, and a badge class that changed before the fault on existing runs. Both were fixed before the browser review.
+3. The map's fault badge used to call every non-`dead` fault "healthy, check is wrong"; for the `slow` fault it now says "slow", and "recovered" when the fault is cleared. Existing runs show exactly what they showed before.

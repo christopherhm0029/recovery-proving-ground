@@ -386,33 +386,33 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 
 - [ ] 13. Viewer and publishing
   - Keeps green: A1, A2, A3, A4, A5, A6, A7, A8.
-  - [ ] 13.1 Publish the sweep with `sweep.py publish`
+  - [x] 13.1 Publish the sweep with `sweep.py publish`
     - `cd apps/pool && /usr/bin/python3 sweep.py publish`; files are byte copies (checked by `pool_log_check.py`)
     - _Requirements: 6.10, 8.5_
   - [ ] 13.2 Add one data-only caption line to `RUNS` in `skeleton/build_site.py` for the standby verdict run of 12.2, then regenerate with `/usr/bin/python3 skeleton/build_site.py`
     - No pool logic in the line; `/usr/bin/python3 skeleton/build_site.py --check` prints `viewer data matches evidence`
     - _Requirements: 6.10, 6.11, 8.5, 8.10_
-  - [ ] 13.3 `docs/viewer.js`: fifth node, warm-up state, counter, timeline
+  - [x] 13.3 `docs/viewer.js`: fifth node, warm-up state, counter, timeline
     - Widen the `viewBox` to 800 when `scenario_start.policy.standby` exists; draw `n5` with one label of not started, warming, serving, stopped taken from the evidence; node-seconds counter with one decimal that never decreases; `describe()` cases for `standby_signal`, `standby_start`, `standby_join`, `standby_stop`; no library; requests only to `docs/data/`
     - _Requirements: 6.1, 6.2, 6.5, 6.6_
-  - [ ] 13.4 `docs/viewer.js`: four-strategy comparison card
+  - [x] 13.4 `docs/viewer.js`: four-strategy comparison card
     - Reads `data/sweep.json`; for the chosen scenario shows four strategies by the four metrics, three repeats per cell, computed in the page from log lines with the formulas of `standby.py`; shows "Not run yet" if `sweep.json` is absent
     - _Requirements: 6.3, 6.5_
-  - [ ] 13.5 `docs/viewer.css` and `docs/index.html`: labels and narrow layout
+  - [x] 13.5 `docs/viewer.css` and `docs/index.html`: labels and narrow layout
     - Keep "Replay of real recorded runs"; show "warm-up 3.0 s is a stand-in for real start-up cost" beside the standby node; wrapping and a one-metric-per-block layout under 600 px
     - _Requirements: 2.4, 6.4, 6.7_
-  - [ ] 13.6 Checks
+  - [x] 13.6 Checks
     - `cd apps/pool && /usr/bin/python3 pool_log_check.py` exits 0 over published runs and sweep files (B3); `/usr/bin/python3 skeleton/build_site.py --check`; `grep -rniE '[$£€]|\bprice\b|\bsaving' docs README.md evidence/standby-sweep-*` prints nothing
     - _Requirements: 5.10, 6.8, 6.9, 6.11, 6.12, 9.11_
-  - [ ] 13.7 Reviewer_Width_Check (owner's reviewer)
+  - [x] 13.7 Reviewer_Width_Check (owner's reviewer)
     - Ask the owner to run `/usr/bin/python3 -m http.server 8790 --directory docs`, open a standby run and the comparison card, and report `document.documentElement.scrollWidth` at 375 CSS pixels (must be 375 or less). Do not start the server. STOP and wait; record the reported value as evidence
     - _Requirements: 6.7, 8.15_
-  - [ ] 13.8 Verify task 13
+  - [x] 13.8 Verify task 13
     - A1 to A8 including `./demo.sh` verdict comparison; `wc -l docs/viewer.js docs/viewer.css docs/index.html` each at most 649
     - _Requirements: 8.12, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.11_
-  - [ ] 13.9 Append the dated `KIRO.md` entry (task 13), including the reviewer's value
+  - [x] 13.9 Append the dated `KIRO.md` entry (task 13), including the reviewer's value
     - _Requirements: 7.8_
-  - [ ] 13.10 Commit locally: `kiro: 13`, staging `docs/`, `skeleton/build_site.py`, `KIRO.md` and `tasks.md` by name
+  - [x] 13.10 Commit locally: `kiro: 13`, staging `docs/`, `skeleton/build_site.py`, `KIRO.md` and `tasks.md` by name
     - _Requirements: 7.9, 7.10_
 
 - [ ] 14. `kiro_run.sh` guard and prompt sentence

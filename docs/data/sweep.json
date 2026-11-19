@@ -1,0 +1,170 @@
+[
+ {
+  "file": "standby-sweep-v1-none-C-r1.jsonl",
+  "sha256": "4bb2af75557406746720448705f59f25f122b42679982157b60b0227908d4891",
+  "strategy": "none",
+  "scenario": "C",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-always_on-C-r1.jsonl",
+  "sha256": "1a7e86ffbf001747e21134800d423c0cbe0d5af0cdcea283259c1eb510c91014",
+  "strategy": "always_on",
+  "scenario": "C",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-reactive-C-r1.jsonl",
+  "sha256": "fc62146904ff7f27b35312637e1b87b6b9cdfbbf424aea2c029c36013e32c109",
+  "strategy": "reactive",
+  "scenario": "C",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-prepared-C-r1.jsonl",
+  "sha256": "45b011f3606b6595c1372ffcced9ccac655bc4538a8224fb2e46678944b79b91",
+  "strategy": "prepared",
+  "scenario": "C",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-none-D-r1.jsonl",
+  "sha256": "6d9b9196aee011c7a86b9b99aae2c27e743667388ee861d9e72aae960616f765",
+  "strategy": "none",
+  "scenario": "D",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-always_on-D-r1.jsonl",
+  "sha256": "e62d7ccc0fd84bf0a2608320ec7a0287cae6681835c1d770a7ba076e0e833c79",
+  "strategy": "always_on",
+  "scenario": "D",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-reactive-D-r1.jsonl",
+  "sha256": "55c86ee71a5720bc832e118df6e44c45e775f82b0f39de4c54a4ce45568132cd",
+  "strategy": "reactive",
+  "scenario": "D",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-prepared-D-r1.jsonl",
+  "sha256": "60286e3a6842d589431a0a379d07a3e01954942b528aa24c839eeb77f4daa270",
+  "strategy": "prepared",
+  "scenario": "D",
+  "repeat": 1
+ },
+ {
+  "file": "standby-sweep-v1-none-C-r2.jsonl",
+  "sha256": "bd4951d906981211f53d3523b4dea1ab77e28f717193d63014e0a8a8cea07174",
+  "strategy": "none",
+  "scenario": "C",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-always_on-C-r2.jsonl",
+  "sha256": "46f2ac2819f8c096f5ed7ec54365ede585d38068b16edcbed91d87e9d128d76b",
+  "strategy": "always_on",
+  "scenario": "C",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-reactive-C-r2.jsonl",
+  "sha256": "ea0de17cb0f4e5798f9bc86548f357874ee8eaea3fc814e6fae674f20480e7e8",
+  "strategy": "reactive",
+  "scenario": "C",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-prepared-C-r2.jsonl",
+  "sha256": "60ab2048a0cf1214e8b551f701f0e514546859545bf38ab78c8e2d19ae6c3653",
+  "strategy": "prepared",
+  "scenario": "C",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-none-D-r2.jsonl",
+  "sha256": "7aef0d37b06841d97c308af2b500d2aab9352656bcd534d9d445550b63df986e",
+  "strategy": "none",
+  "scenario": "D",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-always_on-D-r2.jsonl",
+  "sha256": "bb8c4bf310d4bd13b6b94cd804f6924da74f05bda488c78c78d28f70859dfdaf",
+  "strategy": "always_on",
+  "scenario": "D",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-reactive-D-r2.jsonl",
+  "sha256": "cc231d8ff035ec94e83d8a96528b66f369d4ff88766a9fde0615331f8dc098c2",
+  "strategy": "reactive",
+  "scenario": "D",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-prepared-D-r2.jsonl",
+  "sha256": "ce449f9a7f07c2f06aad12410a0c1f1b2d0259e81c52cef9666502115ba06c47",
+  "strategy": "prepared",
+  "scenario": "D",
+  "repeat": 2
+ },
+ {
+  "file": "standby-sweep-v1-none-C-r3.jsonl",
+  "sha256": "ebfead33e53658ad49217417c16f0720c1c4072f65b929a912dc2cdf3d2f2a9c",
+  "strategy": "none",
+  "scenario": "C",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-always_on-C-r3.jsonl",
+  "sha256": "c79e04aebb2f0dc108d24a43259b3d4b3ce11237ce3369464a10b50ffcceb486",
+  "strategy": "always_on",
+  "scenario": "C",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-reactive-C-r3.jsonl",
+  "sha256": "ec8dc7fe7b37046e808f56c18392f6782cc58825f50159aafa7f97b30c414ce8",
+  "strategy": "reactive",
+  "scenario": "C",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-prepared-C-r3.jsonl",
+  "sha256": "49e961a6f520cc0c9a080ff91d5802e7fae442f74b3acf225c248bef011d67f1",
+  "strategy": "prepared",
+  "scenario": "C",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-none-D-r3.jsonl",
+  "sha256": "bd3c79f34de52aca65ff0ea8f0ff4466707b18ba0277cb4ee182552aa3ebbfc3",
+  "strategy": "none",
+  "scenario": "D",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-always_on-D-r3.jsonl",
+  "sha256": "da025ff09d96f06230005855e1beb9bc4e4007bb3785af8030b288b00c04208a",
+  "strategy": "always_on",
+  "scenario": "D",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-reactive-D-r3.jsonl",
+  "sha256": "39382b97338cea7d8cc99c88943243327913c1995331614ee5b4dbb6f650722d",
+  "strategy": "reactive",
+  "scenario": "D",
+  "repeat": 3
+ },
+ {
+  "file": "standby-sweep-v1-prepared-D-r3.jsonl",
+  "sha256": "19a19d1e5d9cbfacabd536d51851fa40e1b97f37b7f95bcd88537724d263e846",
+  "strategy": "prepared",
+  "scenario": "D",
+  "repeat": 3
+ }
+]

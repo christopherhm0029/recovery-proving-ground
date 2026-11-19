@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Recovery Proving Ground viewer. One static page, no libraries.
-     It reads recorded evidence logs from data/*.jsonl and draws them. It holds no
-     results of its own: every light, bar, number and verdict comes from a log line. -->
+     It reads recorded evidence logs from data/*.jsonl and data/sweep/*.jsonl and draws them. It holds no
+     results of its own: every light, bar, number and verdict comes from a log line or is recomputed from log lines. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,7 +17,7 @@
   </div>
   <div class="replay" title="Nothing on this page is live. Each run was executed on real local processes and recorded.">
     <b>Replay of real recorded runs</b>
-    <span>Four local processes · generated traffic · a pass means "not broken in these ways"</span>
+    <span>Four or five local processes, not a fleet · generated traffic · a pass means "not broken in these ways"</span>
   </div>
 </header>
 <div class="layout">
@@ -25,6 +25,7 @@
   <main>
     <section id="banner" class="card banner"></section>
     <section id="stage" class="card"></section>
+    <section id="compare" class="card"></section>
     <section class="card">
       <h2>Timeline <small>every row is one line of the evidence log · click a row to see it</small></h2>
       <ol id="timeline"></ol>
