@@ -1,0 +1,7 @@
+{
+  "title": "Rate limits: a proposed change",
+  "writable": ["apps/limits/limits.json"],
+  "criteria": ["apps/limits/rule.json"],
+  "locked": ["skeleton", ".kiro", "apps/limits"],
+  "shell_allow_readonly": [], "shell_allow_reversible": []
+}
