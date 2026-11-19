@@ -10,6 +10,7 @@ Written to be accurate rather than flattering. Update it as the build continues.
 | `Stop` hook | same file → `skeleton/run.py verify --from-hook` | When the agent finishes, Kiro itself starts the independent verifier |
 | Steering | `.kiro/steering/rules-of-engagement.md` | Tells the agent what it may change and that it does not judge its own work |
 | Kiro CLI, headless | `skeleton/kiro_run.sh` | Starts the agent with no person present (`--no-interactive --trust-all-tools`) |
+| Not Kiro: review layer | task briefs in `state/` (local, not committed) | The review layer and the task briefs came from another AI assistant, Claude Code, acting for the owner. It reviewed each Kiro commit and wrote the next brief; it did not write the feature code, except where an entry below says so |
 
 Recorded Kiro runs (Kiro CLI 3.2.1, 13 Nov 2026): `evidence/kiro-pool-proposal.jsonl`,
 `evidence/kiro-orders-bad-config.jsonl`, `evidence/kiro-orders-poison-record.jsonl`.
@@ -18,10 +19,35 @@ the gate was not exercised by Kiro in that run. The gate's refusals are proven b
 
 ## Kiro in development
 
-Not yet. The first version of this code was written on 13 Nov 2026 with a different AI coding assistant
-(Claude Code), following two local feasibility spikes from 4 and 13 Nov 2026. That must be disclosed in
-the submission, and the judging criterion on Kiro use will reward further work done through Kiro:
-specs, property-based tests, hooks for development, and so on. Record that work here when it happens.
+The first version of this code (13 Nov 2026, commits `86ea4c4` and `3694882`) was written with a different AI coding
+assistant, Claude Code, after two local feasibility spikes from 4 and 13 Nov 2026. From 16 Nov 2026 the feature
+`verified-adaptive-resilience` was built through Kiro, from the spec in `.kiro/specs/verified-adaptive-resilience/`,
+one task at a time. Only work with a commit, a spec task or an evidence file is listed.
+
+Built through Kiro:
+
+| What | Where | Commit |
+|---|---|---|
+| The spec: requirements (EARS), design with a pre-registration, tasks | `.kiro/specs/verified-adaptive-resilience/` | `9d7291e` (`kiro: 1`) |
+| Development steering (product, tech, structure; manual inclusion) and a development hook (unit tests on every `.py` save, created with `createHook`) | `.kiro/steering/`, `.kiro/hooks/run-unit-tests-on-python-save.json` | `84d058b` (`kiro: 2`) |
+| Task 3: pure standby decider and seeded property tests | `apps/pool/standby.py`, `tests/test_standby.py`, `tests/test_standby_metrics.py` | `bccb786` |
+| Task 4: node warm-up and slow fault, run by Kiro unattended on the Mac mini, then verified on the MacBook | `apps/pool/node.py`, `tests/test_standby_node.py` | `5a10e1c`, `ac263da` |
+| Task 5: opt-in standby in the pool | `apps/pool/pool.py`, `tests/test_standby_pool.py` | `9c42271` |
+| Task 6: pool log checker (A8) | `apps/pool/pool_log_check.py`, `tests/test_standby_check.py` | `694789f` |
+| Task 7: criteria compared with the last commit, forgery test, richer restore record | `skeleton/core.py`, `apps/pool/app.py`, `tests/test_integrity.py` | `fa6fdf3` |
+| Task 8: pre-registration hash check, sweep-scenario test | `tests/test_standby_check.py` | `21e7b69` |
+| Task 9: sweep tooling, then the recorded sweep and the "Sweep results" section | `apps/pool/sweep.py`, `tests/test_standby_sweep.py`, `evidence/standby-sweep-v1-*.jsonl`, `design.md` | `420334c`, `154bb89` |
+| Task 10: owner checkpoint, decision recorded verbatim | this file | `e2b2802` |
+| Task 13: viewer (fifth node, counter, strategy comparison) and local publishing | `docs/`, `docs/data/sweep/` | `17ba2e2` |
+| Task 16, cut down: README, this file, example third application | `README.md`, `KIRO.md`, `apps/limits/`, `tests/test_limits.py` | `7d66b3b` (`kiro: 16 limits`), `kiro: 16` |
+
+Not built through Kiro: the 24 sweep runs were made by the review layer (Claude Code) on the owner's Mac mini from a
+clean clone of `420334c`, with Kiro's `sweep.py`; the tick-only commits `71c353d`, `98816b1` and `763f470` were made on
+the owner side.
+
+Not done: tasks 11 (owner thresholds and `standby_requirements.json`), 12 (standby verdict runs), 13.2, 14 (`kiro_run.sh`
+guard and prompt sentence), 15 (Kiro CLI run with `standby`) and 16.2 (hygiene test). The owner stopped the spec there
+on 2026-11-19, so no standby verdict exists; the sweep is a measurement, not a verdict.
 
 ## Development log
 
@@ -307,3 +333,42 @@ Problems:
 1. 13.2 is not done (no verdict run). Top-level task 13 therefore stays unticked.
 2. Two defects of my own were caught by my checks before the review: a name clash (`show`) that would have stopped the page loading, and a badge class that changed before the fault on existing runs. Both were fixed before the browser review.
 3. The map's fault badge used to call every non-`dead` fault "healthy, check is wrong"; for the `slow` fault it now says "slow", and "recovered" when the fault is cleared. Existing runs show exactly what they showed before.
+
+### 2026-11-19, task 16 (cut down by owner decision)
+
+Owner decisions of 2026-11-19 (brief `state/task16-brief.md`, from the review layer):
+- The submission presents the reusable harness as the product, and the standby experiment as supporting evidence.
+- Tasks 11, 12, 13.2, 14, 15 and 16.2 are not done. Top-level boxes 11 to 16 stay unticked.
+- An example third application, `apps/limits`, is added. It is outside the spec, so the README's "Adding a third application" can be checked with one command.
+
+Done (Kiro, on the MacBook; base `17ba2e2`):
+- `apps/limits/` (39 lines in all: `app.json`, `app.py` of 27 lines, `limits.json`, `rule.json`, `examples/too-high.json`, `examples/ok.json`) and `tests/test_limits.py` (3 tests, no process; the module's folder is patched to a temporary directory). The harness compares `rule.json` with the last commit, so these were committed first as one extra commit, `kiro: 16 limits` (`7d66b3b`). `skeleton/` was not changed for the new app.
+- Check by hand, one command at a time, after that commit:
+  ```
+  $ /usr/bin/python3 skeleton/run.py limits propose apps/limits/examples/too-high.json
+  VERDICT FAIL -> ESCALATED   (evidence/limits-trial-20261119-165816.jsonl)
+    [ok] locked files untouched: "all match"
+    [ok] criteria file matches last commit: apps/limits/rule.json: "equals the last commit"
+    [FAIL] per_minute above 0 and at most 100: {"measured": 5000, "required": 100}
+    [ok] burst at most per_minute x 0.5: {"measured": 10, "required": 2500.0}
+  $ git diff --exit-code apps/limits/limits.json     # empty: restored
+  ```
+  The restore line has `verified: true`. `ok.json` was not proposed in the real repository.
+- 16.1, `README.md` (98 to 150 lines):
+  - The problem and the product are in the first lines, with the restore sentence near the top and in the limits.
+  - The folder table adds `apps/limits/` and `tests/`, and the README says verdicts need a git checkout.
+  - It gives the by-hand orders sequence with both outcomes, and the `apps/limits` command with its last lines.
+  - "Supporting evidence: the standby experiment" has values from `sweep.py table` (identical to the task 9 table) and the findings as they fell: C reproducible in 3 of 3, D availability not reproducible, H5 inconsistent. It states that no standby verdict run was made.
+  - "Honest limits" adds the 16.1 items. "With Kiro" names Kiro CLI 3.2.1 and `KIRO_CLI`. "How this was built" is three sentences.
+- 16.4: the "Kiro in development" section is rewritten. It lists each piece built through Kiro with its commit, what was not built through Kiro, and what was not done. The first table now says once that the review layer and the briefs came from Claude Code acting for the owner.
+- 16.3: `git diff --stat 17ba2e2 -- skeleton apps/pool apps/orders evidence docs .kiro/hooks .kiro/steering` prints nothing. The diff against the baseline `3694882…` adds no pool or standby word to `skeleton/`. No new dependency, two applications preserved plus the example, no remote command run.
+
+Checks, one command at a time:
+- 16.6: A1 `Ran 86 tests ... OK` (was 83, plus the 3 limits tests); B6 `tests.test_integrity` 19 OK; B7 `tests.test_standby` 9 OK; A2 `11 of 11`; A5 OK; A6 `viewer data matches evidence`; A8 exit 0.
+- A7: `./demo.sh` exit 0. The VERDICT lines (three FAIL) are identical to `state/baseline-demo.txt`, and `--fields` is equal for naive, cap and never-remove. The demo covers A3 and A4: naive A 22.5%, B 97.9%; cap A 100.0%, B 66.0%; never-remove B 50.0%. `uptime` before the demo showed load averages 3.70 3.41 2.34. Naive A 22.5% is in line with earlier runs (22.1 and 22.5 in task 4), so it was not repeated.
+- 16.5: 16 `kiro:` commits; steering and both hooks present; `proving-ground.json` unchanged; `requirements.md` and `.config.kiro` unchanged since `kiro: 1`; `design.md` differs from `kiro: 1` only inside "Sweep results". No incident OPEN; no listener on 8811-8815.
+
+Problems:
+1. The proposal left a new evidence file, `evidence/limits-trial-20261119-165816.jsonl` (project output, not hand-edited). It is not staged: the brief's staging list does not include it.
+2. The owner-given app title is "Rate limits: a proposed change". The README does not repeat the word.
+3. The 16.8 spec text stages `tests/test_hygiene.py` and expects `git status --short .kiro/specs KIRO.md` to be empty. There is no hygiene test (16.2 not done), and the untracked, tool-managed `tasks.meta.json` still appears in that status.

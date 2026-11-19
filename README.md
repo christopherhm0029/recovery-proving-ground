@@ -1,38 +1,43 @@
 # Recovery Proving Ground
 
-**Prove a recovery policy against real failure before you trust it, judged by a check it cannot edit.**
+**A judge an AI agent cannot edit, plus restore: prove a change to a running system before you trust it.**
 
-Automation that restores a service can also take it down. This project is a small, reusable harness that
-tests a recovery change (a policy, a person's fix, an AI agent's repair) against real injected failure:
+An AI agent or a script reports "fixed", and the service answers HTTP 200. Nothing independent has checked that the answer is right.
+This harness does that check. A fixed gate authorizes each action before it happens. After the change, an independent
+verifier measures the live system against locked acceptance criteria. A pass keeps the change, a fail restores it, and
+every step is written to an evidence log. It is for anyone letting an agent or automation change a running system.
 
-1. **Break it for real.** A fault is injected into running local processes.
-2. **Something acts.** A policy file is proposed, or a Kiro agent diagnoses and makes a change.
-3. **A fixed gate authorizes each action.** Plain rules, no model: only the listed file may change.
-4. **An independent verifier judges.** It measures the live system against locked acceptance criteria.
-5. **Pass keeps the change. Fail restores it,** and the restoration is itself checked.
-6. **Everything is written to an evidence log,** which is the only thing the viewer draws.
+**Restore puts the system back to the state before the change. If that state was already broken, it is still broken;
+a FAIL hands the incident to a person (ESCALATED).**
 
 Built for Kiroween 2026, category **Skeleton Crew**: one skeleton, two distinct applications.
+
+A fault is injected into running local processes; a policy file, a person or a Kiro agent acts; the gate (plain rules,
+no model) lets only the listed file change. The verifier checks that the locked files are untouched, compares the
+criteria files byte for byte with the last git commit, then measures the live system. The restore record says what
+was re-checked and what was not. The viewer draws only the evidence log.
 
 | Folder | What it is |
 |---|---|
 | `skeleton/` | The harness: incident, gate, verifier, restore, evidence log |
-| `apps/pool/` | **Application 1.** A four-node service pool with competing recovery policies |
-| `apps/orders/` | **Application 2.** One orders service repaired by an agent |
-| `.kiro/` | Kiro hooks (gate and verifier) and steering used when the product runs |
+| `apps/pool/` | **Application 1.** A four-node service pool with competing recovery policies, and the standby experiment |
+| `apps/orders/` | **Application 2.** One orders service repaired by an agent or a person |
+| `apps/limits/` | Example: a third application in about 30 lines |
+| `.kiro/` | Kiro hooks and steering, and the spec this feature was built from |
+| `tests/` | Unit tests and seeded property tests, standard library only |
 | `evidence/` | Recorded real runs |
-| `docs/` | The viewer: infrastructure map and timeline, drawn from the evidence |
+| `docs/` | The viewer: infrastructure map, timeline and strategy comparison, drawn from the evidence |
 
 ## Run it
 
-Needs Python 3.9 or later on macOS or Linux. No packages to install. Everything runs on `127.0.0.1`.
+Needs Python 3.9 or later on macOS or Linux and a git checkout of this repository. No packages to install. Everything runs on `127.0.0.1`.
+Verdicts compare the criteria files with the last commit, so a copy without `.git` fails every verdict on purpose.
 
 ```bash
 ./demo.sh
 ```
 
-That runs the tests, the scripted control run, and three pool policies, then tells you how to open the viewer.
-The individual commands:
+That runs the tests, the scripted control run, three pool policies and the log checks, then tells you how to open the viewer.
 
 | What | Command | Expected |
 |---|---|---|
@@ -41,11 +46,83 @@ The individual commands:
 | Naive policy | `python3 skeleton/run.py pool propose apps/pool/policies/naive.json` | FAIL on scenario A, restored |
 | Cap policy | `python3 skeleton/run.py pool propose apps/pool/policies/cap.json` | FAIL on scenario B, restored |
 | A plausible wrong policy | `python3 skeleton/run.py pool propose apps/pool/examples/never-remove.json` | FAIL on scenario B, restored |
-| One scenario by hand, any load | `python3 apps/pool/pool.py --policy apps/pool/policies/naive.json --fault false_health --load 30` | 100%: below half load the policies do not differ |
 | Viewer data equals evidence | `python3 skeleton/build_site.py --check` | `viewer data matches evidence` |
+| Published pool logs recompute | `cd apps/pool && python3 pool_log_check.py` | `pool logs match their recomputation` |
 | Viewer | `python3 -m http.server 8790 --directory docs` then open `http://localhost:8790` | |
 
-With the Kiro command line installed and signed in (`kiro-cli login`):
+## Application 1: the pool
+
+Four node processes, each able to handle about 40 requests a second, behind a round-robin balancer. A manager checks
+health four times a second and applies `apps/pool/policy.json` (see `apps/pool/POLICY.md`). The locked criteria in
+`apps/pool/requirements.json` demand at least 95% of requests answered correctly in two scenarios:
+
+| Policy | A: two healthy nodes fail their health check, 70% load | B: two nodes really dead, 30% load | Verdict |
+|---|---|---|---|
+| Naive (remove whatever fails) | 24%: the two survivors drown | 98% | FAIL |
+| Cap (never more than one out) | 100% | 66%: a dead node stays in service | FAIL |
+| Never remove | 100% | 50% | FAIL |
+| Proposed by a Kiro agent (confirm with a real request, at most two out) | 100% | 98% | PASS |
+
+Figures are from the recorded runs in `evidence/`. Each simple policy passes one scenario and fails the other. Run one on its own: `python3 skeleton/run.py pool propose apps/pool/policies/naive.json`.
+
+## Application 2: the orders service
+
+A small service is broken for real (a config typo, or a bad data record). The repair may change only
+`apps/orders/service/config.json`. The verifier asks the service from outside and compares the answer with the locked
+`apps/orders/expected.json` (3 orders). By hand:
+
+```bash
+python3 skeleton/run.py orders break bad-config     # the config now points at a file that does not exist
+# edit apps/orders/service/config.json
+bash apps/orders/svc.sh restart
+python3 skeleton/run.py verify
+```
+
+The right repair (`data_file` back to `data/store.json`) gives PASS and is kept. A repair that answers HTTP 200 with
+the wrong data (for example `data/store.backup.json`: 2 orders instead of 3) gives FAIL and is undone.
+
+## Adding a third application
+
+Create `apps/<name>/app.json` (what is writable, what is locked, which file is the criteria) and `apps/<name>/app.py`
+with `inject(fault, emit)`, `check(emit)` and `after_restore(emit, observed)`. `apps/limits` is a working example; nothing in `skeleton/` was changed for it.
+
+```bash
+python3 skeleton/run.py limits propose apps/limits/examples/too-high.json
+```
+
+The last lines are `[FAIL] per_minute above 0 and at most 100: {"measured": 5000, "required": 100}` and
+`[ok] burst at most per_minute x 0.5`, after `VERDICT FAIL -> ESCALATED`; `apps/limits/limits.json` is restored.
+
+## Supporting evidence: the standby experiment
+
+The harness is the product; this experiment is evidence that it can carry a real measurement. Question: how should a fifth
+standby node be provided for the pool? Four strategies (`none`, `always_on`, `reactive`, `prepared` on a leading signal), scenario C
+(a node slows for 8 s, then dies) and scenario D (slows for 4 s, then recovers: a false alarm), 3 repeats each. The 24 runs were
+made once, on a second machine, with the hypotheses frozen in git beforehand.
+Values from `cd apps/pool && python3 sweep.py table` (repeats 1 / 2 / 3; full table and mechanisms in `design.md`):
+
+| Scenario | Strategy | Answered correctly % | Seconds below four serving | Seconds to standby serving | Standby node-seconds |
+|---|---|---|---|---|---|
+| C | none | 65.1 / 64.7 / 65.6 | 9.33 / 9.42 / 9.4 | never | 0.0 |
+| C | always_on | 90.7 / 90.7 / 90.6 | 0.0 | 0.0 | 23.26 / 23.27 / 23.3 |
+| C | reactive | 68.1 / 67.5 / 72.2 | 4.81 / 4.84 / 4.76 | 12.9 / 12.97 / 12.84 | 9.74 / 9.69 / 9.56 |
+| C | prepared | 88.8 / 89.0 / 89.0 | 0.0 | 4.2 / 4.82 / 4.83 | 15.88 / 15.2 / 15.18 |
+| D | none | 87.2 / 87.8 / 88.5 | 0.0 | never | 0.0 |
+| D | always_on | 91.7 / 91.8 / 91.8 | 0.0 | 0.0 | 23.15 / 23.35 / 23.21 |
+| D | reactive | 88.1 / 87.2 / 87.4 | 0.0 | never | 0.0 |
+| D | prepared | 89.9 / 89.9 / 89.9 | 0.0 | 5.15 / 4.8 / 4.84 | 14.31 / 14.55 / 14.24 |
+
+Findings as they fell:
+- Scenario C: the ordering of the strategies is the same in 3 of 3 repeats on all four metrics.
+- Scenario D: availability is **not** reproducible; the other three metrics are.
+- The pre-registered check that the reactive delay equals warm-up plus detection (H5) is **inconsistent** in all three repeats
+  (differences 1.81, 1.84 and 1.76 s against 1.0 s). Several other predictions missed too; `design.md` lists each beside its value.
+
+No verdict run through the harness was made for standby (tasks 11 and 12 were not done), so this is a measurement, not a verdict.
+
+## With Kiro
+
+Needs the Kiro command line (the recorded runs used 3.2.1), signed in (`kiro-cli login`). If it is not on `PATH`, set `KIRO_CLI=/path/to/kiro-cli`.
 
 ```bash
 skeleton/kiro_run.sh pool                 # Kiro reads the failed trials and proposes a policy
@@ -55,44 +132,19 @@ skeleton/kiro_run.sh orders bad-config    # Kiro diagnoses and repairs the order
 Kiro's `PreToolUse` hook sends every tool call through `skeleton/gate.py`; its `Stop` hook starts the verifier.
 The agent never decides whether its own change worked.
 
-## Application 1: the pool
-
-Four node processes, each able to handle about 40 requests a second, behind a round-robin balancer.
-A manager checks health four times a second and applies `apps/pool/policy.json` (four settings, see `apps/pool/POLICY.md`).
-The locked criteria in `apps/pool/requirements.json` demand at least 95% of requests answered correctly in two scenarios:
-
-| Policy | A: two healthy nodes fail their health check, 70% load | B: two nodes really dead, 30% load | Verdict |
-|---|---|---|---|
-| Naive (remove whatever fails) | 24%: the two survivors drown | 98% | FAIL |
-| Cap (never more than one out) | 100% | 66%: a dead node stays in service | FAIL |
-| Never remove | 100% | 50% | FAIL |
-| Proposed by a Kiro agent (confirm with a real request, at most two out) | 100% | 98% | PASS |
-
-Figures are from the recorded runs in `evidence/`. No single test tells you a policy is safe; each simple policy passes one scenario and fails the other.
-
-## Application 2: the orders service
-
-A small service is broken for real (a config typo, or a bad data record). The repair may change only
-`apps/orders/service/config.json`. The verifier asks the service from outside three times and compares the answer with the locked `apps/orders/expected.json`.
-A repair that returns HTTP 200 with the wrong data is rejected and undone.
-
-## Adding a third application
-
-Create `apps/<name>/app.json` (what is writable, what is locked, which shell commands are allowed) and
-`apps/<name>/app.py` with three functions: `inject(fault, emit)`, `check(emit)`, `after_restore(emit, observed)`.
-Nothing in `skeleton/` needs to change.
-
 ## Honest limits
 
-- Four processes on one laptop are not a fleet. The "work" is a 100 ms sleep and the traffic is generated.
-- A pass means "not broken in these tested ways", never "safe".
-- The verifier only checks what its criteria describe.
+- Four or five processes on one laptop are not a fleet. The "work" is a 100 ms sleep and the traffic is generated.
+- A pass means "not broken in these tested ways", never "safe". The verifier only checks what its criteria describe.
+- Restore puts the system back to the state before the change. If that state was already broken, it is still broken; a FAIL hands the incident to a person (ESCALATED).
 - The gate's rules are hand-written, and Kiro's hook exit code 2 (refuse) is observed behaviour, not documented.
-- The gate confines an agent that acts through Kiro's tools. Someone with direct access to the files, including the harness's own `state/` folder, is outside what it can stop.
-- "Really dead" nodes are running processes told to fail every request, not killed processes.
-- The Kiro agent could read the scenarios and the earlier results, so its passing policy is fitted to these two scenarios.
+- The gate confines an agent that acts through Kiro's tools. Someone with direct access to the files is outside what it can stop. The git comparison does not stop someone who can rewrite history or commit a changed criteria file.
+- "Really dead" nodes are running processes told to fail every request, not killed processes. The Kiro agent could read the scenarios and earlier results, so its passing policy is fitted to these two scenarios.
+- The standby warm-up (3.0 s) is a stand-in for real start-up cost. A serving standby is not health-managed. The sweep has one load level (85%) and three repeats on one machine. Cost is shown only as node-seconds.
 - The viewer is a replay of recorded runs, not a live system.
 
 ## How this was built
 
-See `KIRO.md` for exactly where Kiro is used and where it is not.
+The first version (13 Nov 2026) was written with another AI assistant, Claude Code. Since 16 Nov the work was done
+through Kiro from the spec in `.kiro/specs/verified-adaptive-resilience/`, one task and one `kiro: N` commit at a time,
+reviewed by a separate review layer. Details, including what was not done, are in `KIRO.md`.

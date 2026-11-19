@@ -446,28 +446,28 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 
 - [ ] 16. README honest limits and final `KIRO.md`
   - Keeps green: A1 to A8.
-  - [ ] 16.1 Update `README.md`
+  - [x] 16.1 Update `README.md`
     - Describe the standby experiment; honest limits: the warm-up is a stand-in, four or five local processes are not a fleet, the git comparison does not stop an actor who can also rewrite history or commit a changed criteria file, a serving standby is not health-managed, the sweep has one load level and three repeats; cost shown only as node-seconds
     - _Requirements: 2.4, 5.10, 5.11, 5.12_
   - [ ] 16.2 Add `tests/test_hygiene.py`
     - Every `.py`, `.js`, `.sh`, `.css`, `.html` file is at most 649 lines with a comment in its first 5 lines (JSON policy files exempt); money scan over README, docs, design and evidence for currency signs and the words price, rate, saving. If an existing file fails, stop and ask the owner
     - `/usr/bin/python3 -m unittest tests.test_hygiene -v`
     - _Requirements: 5.10, 8.12, 8.13_
-  - [ ] 16.3 Review the whole diff against the baseline commit from 1.1
+  - [x] 16.3 Review the whole diff against the baseline commit from 1.1
     - `git diff --stat <baseline>`; confirm no unrelated refactoring, a one-line comment above every created or changed function longer than 3 lines, no pool logic in `skeleton/`, two apps preserved, no new dependency, no push (`git log origin..` is not used; no remote command was run)
     - _Requirements: 8.1, 8.3, 8.4, 8.9, 8.10, 8.11, 8.14_
-  - [ ] 16.4 Rewrite the "Kiro in development" section of `KIRO.md`
+  - [x] 16.4 Rewrite the "Kiro in development" section of `KIRO.md`
     - State the first version was written with a different assistant (Claude Code) and this feature was built through Kiro; claim only work with a commit, a spec task or an evidence file
     - _Requirements: 7.21_
-  - [ ] 16.5 B10 checks before the final commit
+  - [x] 16.5 B10 checks before the final commit
     - `git log --oneline | grep 'kiro: '`; `ls .kiro/steering .kiro/hooks`; `git diff --exit-code .kiro/hooks/proving-ground.json`; `git status --short .kiro/specs KIRO.md` lists only the task-tick changes to `tasks.md` and the new `KIRO.md` text; `git diff --exit-code <kiro: 1 commit> -- .kiro/specs/verified-adaptive-resilience/requirements.md .kiro/specs/verified-adaptive-resilience/.config.kiro` is empty, and `design.md` differs from that commit only inside "Sweep results"
     - _Requirements: 7.6, 7.7_
-  - [ ] 16.6 Full regression
+  - [x] 16.6 Full regression
     - A1 to A8 and B6, B7 (`/usr/bin/python3 -m unittest tests.test_integrity -v`, `/usr/bin/python3 -m unittest tests.test_standby -v`); `/usr/bin/python3 skeleton/run.py status` shows no OPEN incident
     - _Requirements: 7.13, 8.7, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.11_
-  - [ ] 16.7 Append the dated `KIRO.md` entry (task 16)
+  - [x] 16.7 Append the dated `KIRO.md` entry (task 16)
     - _Requirements: 7.8_
-  - [ ] 16.8 Commit locally: `kiro: 16`, staging `README.md`, `KIRO.md`, `tests/test_hygiene.py` and `.kiro/specs/verified-adaptive-resilience/tasks.md`; then `git status --short .kiro/specs KIRO.md` is empty
+  - [x] 16.8 Commit locally: `kiro: 16`, staging `README.md`, `KIRO.md`, `tests/test_hygiene.py` and `.kiro/specs/verified-adaptive-resilience/tasks.md`; then `git status --short .kiro/specs KIRO.md` is empty
     - _Requirements: 7.7, 7.9, 7.10_
 
 ## Notes
