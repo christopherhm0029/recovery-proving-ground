@@ -130,10 +130,11 @@ skeleton/kiro_run.sh orders bad-config    # Kiro diagnoses the orders service an
 ```
 
 Kiro's `PreToolUse` hook sends every tool call through `skeleton/gate.py`; its `Stop` hook starts the verifier.
-The agent never decides whether its own change worked. On 19 Nov 2026, with the earlier orders prompt, the agent's first
-command chained five commands; the gate refused it, the agent stopped, and both runs ended FAIL and ESCALATED
-(the first: `evidence/kiro-orders-gate-stop-20261119.jsonl`). With the added sentence "Use one plain command per tool call" it
-repaired the service and the Stop hook returned PASS (`evidence/kiro-orders-repair-20261119.jsonl`).
+The agent never decides whether its own change worked. The outcome varies from run to run: of six unattended orders runs
+on 19 Nov 2026, 2 ended PASS and 4 FAIL. In three, the gate refused a command (chained commands, or `find`), the agent
+stopped as its steering says, and the verifier returned FAIL and ESCALATED (`evidence/kiro-orders-gate-stop-20261119.jsonl`);
+in one, the agent was told not to repair. In the two PASS runs it repaired the service (`evidence/kiro-orders-repair-20261119.jsonl`).
+ESCALATED is the safe outcome, and it is what you may well see: any change is undone and a person takes over.
 
 ## Honest limits
 
