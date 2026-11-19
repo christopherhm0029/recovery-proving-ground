@@ -126,11 +126,14 @@ Needs the Kiro command line (the recorded runs used 3.2.1), signed in (`kiro-cli
 
 ```bash
 skeleton/kiro_run.sh pool                 # Kiro reads the failed trials and proposes a policy
-skeleton/kiro_run.sh orders bad-config    # Kiro diagnoses and repairs the orders service
+skeleton/kiro_run.sh orders bad-config    # Kiro diagnoses the orders service and attempts one repair
 ```
 
 Kiro's `PreToolUse` hook sends every tool call through `skeleton/gate.py`; its `Stop` hook starts the verifier.
-The agent never decides whether its own change worked.
+The agent never decides whether its own change worked. On 19 Nov 2026, with the earlier orders prompt, the agent's first
+command chained five commands; the gate refused it, the agent stopped, and both runs ended FAIL and ESCALATED
+(the first: `evidence/kiro-orders-gate-stop-20261119.jsonl`). With the added sentence "Use one plain command per tool call" it
+repaired the service and the Stop hook returned PASS (`evidence/kiro-orders-repair-20261119.jsonl`).
 
 ## Honest limits
 
