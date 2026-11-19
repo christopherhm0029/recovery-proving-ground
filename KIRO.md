@@ -228,3 +228,19 @@ Problems:
 1. The 9.10 content check fails as written because `.kiro/specs` contains the rule text and the check commands themselves (see above). It was recorded, not changed.
 2. Several pre-registered predictions did not hold (H1 `reactive`, H2 `prepared`, H3 size, H4, H5, H6 `prepared` C r1, H7 availability). They are reported in `design.md` as they fell; no hypothesis, tolerance, parameter or definition was changed.
 3. The tick lines show ticks of 0.74 to 0.82 s on average (longest 1.98 s) between 8 and 13.5 s in C `reactive`, against the nominal 0.25 s. This is a measured fact used in one mechanism sentence; it is not a new definition.
+
+### 2026-11-19, task 10: owner checkpoint, sweep review
+
+Done (Kiro, on the MacBook; base `154bb89`, verified by the review layer). 10.1 was summarised read-only in chat:
+- In scenario C all four metrics have the same ordering in 3 of 3 repeats. `prepared` reaches 88.8 to 89.0% availability against 90.6 to 90.7% for `always_on`, at 15.18 to 15.88 standby node-seconds against 23.26 to 23.30, with no second below four serving.
+- In scenario D, availability is not reproducible, and the false alarm costs `prepared` 14.24 to 14.55 node-seconds.
+- H5 is inconsistent in all three repeats.
+- H1 `reactive`, H2 `prepared`, the H3 size, H4, H6 `prepared` C r1 and H7 availability did not hold as predicted.
+
+10.2, the owner's decision of 2026-11-19, given in chat through the review layer, verbatim:
+
+"Record GO for presenting the scenario C result, while preserving all negative findings and failed predictions. Have Kiro proceed to task 13, the visual viewer, following the existing specification. Preserve scenario D and H5 failures in the results presentation. Do not cherry-pick or alter experimental data. Do not automatically start tasks 11, 12, 14 or 15. Do not publish or deploy without approval."
+
+The plan order changes on the owner's decision (task 13 before tasks 11 and 12), so no `standby_requirements.json`, no thresholds and no standby verdict run exist yet.
+
+Problems: none.

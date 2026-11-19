@@ -327,17 +327,17 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 9.15 Commit locally: `kiro: 9`, staging `evidence/standby-sweep-v1-*.jsonl`, `design.md`, `KIRO.md` and `tasks.md` by name
     - _Requirements: 7.9, 7.10_
 
-- [ ] 10. OWNER CHECKPOINT: sweep review, go or no-go
+- [x] 10. OWNER CHECKPOINT: sweep review, go or no-go
   - This task ends in a stop. Do not start task 11 until the owner replies.
-  - [ ] 10.1 Prepare the review (read-only)
+  - [x] 10.1 Prepare the review (read-only)
     - Summarise the 32-row table, the reproducibility result per metric, predicted versus measured values for H1 to H7, and the reactive shortfall check. Make no edit
     - _Requirements: 3.8, 4.11_
-  - [ ] 10.2 STOP and wait for the owner's go or no-go in chat
+  - [x] 10.2 STOP and wait for the owner's go or no-go in chat
     - On no-go, or when no ordering is reproducible, stop the plan here and do not create the locked file
     - _Requirements: 3.8, 4.11, 8.15_
-  - [ ] 10.3 Append the dated `KIRO.md` entry recording the owner's decision verbatim
+  - [x] 10.3 Append the dated `KIRO.md` entry recording the owner's decision verbatim
     - _Requirements: 7.8_
-  - [ ] 10.4 Commit locally: `kiro: 10` (`KIRO.md` and `tasks.md` tick changes only)
+  - [x] 10.4 Commit locally: `kiro: 10` (`KIRO.md` and `tasks.md` tick changes only)
     - _Requirements: 7.9, 7.10_
 
 - [ ] 11. OWNER CHECKPOINT: threshold approval, then create and freeze `standby_requirements.json`
