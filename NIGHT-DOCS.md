@@ -25,20 +25,19 @@ README.md is now 189 lines (limit 200). Only README.md and this file were change
 
 ## Unit tests
 
-Run here with `/usr/bin/python3 -m unittest discover tests`: 91 pass, 2 fail. Both failures are in `tests/test_standby_sweep.py` (`test_busy_port_stops_without_writing_that_file`, `test_run_writes_24_exploratory_files_interleaved_by_repeat`). `apps/pool/sweep.py:65-70` runs `git`, and this copy has no `.git`, so I attribute the failures to the missing git folder. I could not confirm that here. No code was changed, so the owner should re-run the tests in the real repository.
+Re-run here with `/usr/bin/python3 -m unittest discover tests`: all 93 pass. An earlier run in a copy without `.git` showed 2 failures in `tests/test_standby_sweep.py`; this copy has a `.git` folder and they pass.
 The `xcrun_db ... Operation not permitted` lines come from the restricted account.
 
 Last three lines of the output:
 
 ```
-Ran 93 tests in 10.305s
+Ran 93 tests in 10.546s
 
-FAILED (failures=2)
+OK
 ```
 
 ## DEFERRED checks
 
 - 3.14 confirmation: DEFERRED
 - `skeleton/selftest.py`, `skeleton/selftest.py runner`, `skeleton/run.py ...`, `skeleton/kiro_run.sh`, `demo.sh`, any Kiro CLI: DEFERRED (no `.git`, not allowed to run them)
-- Full unit-test run with git present (93 expected): DEFERRED
 - No new tests were added: the change is documentation only.
