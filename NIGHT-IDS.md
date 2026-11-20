@@ -36,12 +36,12 @@ Assumption: the current `state/incident.json` id counts as "in use" so an incide
 ## Unit test output (`/usr/bin/python3 -m unittest discover tests`, this worker copy)
 
 ```
-Ran 99 tests in 10.417s
+Ran 99 tests in 10.474s
 
-FAILED (failures=2)
+OK
 ```
 
-The two failures are `test_standby_sweep.SweepTool.test_busy_port_stops_without_writing_that_file` and `test_run_writes_24_exploratory_files_interleaved_by_repeat`. `apps/pool/sweep.py` runs `git -C ROOT ...` and refuses without a repository, and this copy has no `.git`. They do not touch `core.open_incident`. I could not confirm this against the base commit here, so the owner should check that the full suite is 99 OK in the real repository (93 base + 6 new).
+An earlier run in a copy without `.git` showed two failures in `test_standby_sweep` (`apps/pool/sweep.py` needs a git repository). In this run all 99 pass (93 base + 6 new). The `xcrun_db` cache messages on stderr are sandbox noise.
 
 ## DEFERRED (owner runs at review)
 
