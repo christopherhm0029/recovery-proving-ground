@@ -98,7 +98,8 @@ python3 skeleton/run.py verify
 ```
 
 The right repair (`data_file` back to `data/store.json`) gives PASS and is kept. A repair that answers HTTP 200 with
-the wrong data (for example `data/store.backup.json`: 2 orders instead of 3) gives FAIL and is undone. To try again after a FAIL, run `break` again: it resets to a known-good service and injects the fault again.
+the wrong data (for example `data/store.backup.json`: 2 orders instead of 3) gives FAIL and is undone. To try again after a PASS or a FAIL, run `break` again: it resets to a known-good service and injects the fault again.
+Valid faults for `orders break` are `bad-config` and `poison-record`; any other name stops with `orders faults: bad-config | poison-record`. `apps/pool` and `apps/limits` ignore the fault name. `propose` uses no fault, so `orders propose` stops the same way; use `break` for orders.
 
 Back to a clean state:
 ```bash
@@ -110,9 +111,12 @@ The `poison-record` fault leaves `apps/orders/data/store.json` modified on purpo
 
 ## Adding another application
 
-Create `apps/<name>/app.json` (what is writable, what is locked, which file is the criteria) and `apps/<name>/app.py`
+Create `apps/<name>/app.json` and `apps/<name>/app.py`
 with `inject(fault, emit)`, `check(emit)` and `after_restore(emit, observed)`. `apps/limits` is a working example; nothing in `skeleton/` was changed for it.
 Commit the criteria file and `app.json` before the first verdict; otherwise the verdict fails with "lock cannot be established".
+`app.json` fields: `title` is written to the evidence log when the incident opens; `writable` lists the files the actor may change (snapshotted, restored on FAIL, and the only files the gate lets an agent write); `criteria` lists the locked acceptance files, compared byte for byte with the last commit; `locked` lists the files and folders fingerprinted when the incident opens, which must stay unchanged; `shell_allow_readonly` and `shell_allow_reversible` are regular expressions the gate matches in full against an agent's shell command (reversible ones are logged as reversible; chaining, redirection and paths outside the project are refused either way).
+`run.py <app> propose <file>` copies `<file>` over the first path in `writable` and then judges it.
+To remove an application you added, delete its `apps/<name>` folder and commit, or reset your own commit; its files in `evidence/` are yours to delete.
 `check(emit)` returns a list of `{"name", "ok", "detail"}`; `inject(fault, emit)` returns what it observed (a dict, `{}` if nothing); `after_restore(emit, observed)` returns `True`/`False` or `{"ok", "rechecked"}`.
 
 ```bash
