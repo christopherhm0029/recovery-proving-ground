@@ -31,6 +31,8 @@ INCIDENT = os.path.join(STATE, "incident.json")
 SNAPSHOT = os.path.join(STATE, "snapshot")
 ARCHIVE = os.path.join(ROOT, "evidence")
 GIT_TIMEOUT_S = 10
+BUSY = ("Another proving-ground incident is already active; wait for it to finish. "
+        "(If none is running, `run.py verify` closes a stale one.)")
 
 
 def record(entry):
@@ -125,7 +127,65 @@ def unique_id(base, used):
     return inc_id
 
 
+def lock_path():
+    return os.path.join(STATE, ".lock")   # read at call time, so a test that patches STATE gets its own lock
+
+
+def lock_held():
+    """True if state/.lock belongs to a run that may still be going. Unreadable counts as held (fail closed)."""
+    try:
+        with open(lock_path()) as f:
+            pid = int(f.read().strip())
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True
+    if pid == os.getpid():
+        return False                       # this process cannot run two incidents at once; it re-takes its own lock
+    if pid_alive(pid):
+        return True
+    try:
+        inc = incident()                   # holder is gone: stale, unless it left an incident open for verify()
+    except (OSError, ValueError):
+        return True
+    return bool(inc) and inc.get("status") in ("OPEN", "VERIFYING")
+
+
+def acquire_lock():
+    """Create state/.lock atomically (O_EXCL) holding our pid; exit 1 with a message if another run holds it."""
+    os.makedirs(STATE, exist_ok=True)
+    for _ in range(2):                     # the second try only follows the removal of a stale lock
+        try:
+            fd = os.open(lock_path(), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if lock_held():
+                raise SystemExit(BUSY)
+            release_lock()
+            continue
+        with os.fdopen(fd, "w") as f:
+            f.write(str(os.getpid()))
+        return
+    raise SystemExit(BUSY)                 # another run took the lock between our two tries
+
+
+def release_lock():
+    try:
+        os.remove(lock_path())
+    except FileNotFoundError:
+        pass
+
+
 def open_incident(app, fault, label=None):
+    """Take the run lock, then open the incident. The lock stays until verify() concludes it, or opening fails."""
+    acquire_lock()
+    try:
+        return _open_incident(app, fault, label)
+    except BaseException:                  # also SystemExit from an app that refuses a fault name
+        release_lock()
+        raise
+
+
+def _open_incident(app, fault, label=None):
     """Start a new evidence log, snapshot the writable files, lock the rest, inject."""
     used_ids = archived_ids()   # read before the evidence log is reset
     m, mod = manifest(app), load_app(app)
@@ -323,6 +383,7 @@ def verify(trigger="harness"):
     inc.pop("verifier_pid", None)
     save_incident(inc)
     record({"kind": "incident_close", "incident": inc["id"], "status": inc["status"]})
+    release_lock()                         # the run has concluded; a crash before this leaves the incident for a later verify
     os.makedirs(ARCHIVE, exist_ok=True)
     shutil.copyfile(EVIDENCE, os.path.join(ARCHIVE, inc["label"] + ".jsonl"))
 
