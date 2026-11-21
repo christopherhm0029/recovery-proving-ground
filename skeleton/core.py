@@ -88,8 +88,46 @@ def save_incident(inc):
         json.dump(inc, f)
 
 
+def archived_ids():
+    """Incident ids already carried by an evidence file or by the current state/incident.json."""
+    ids = set()
+    try:
+        ids.add(incident()["id"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        names = os.listdir(ARCHIVE)
+    except OSError:
+        names = []
+    for n in names:
+        if not n.endswith(".jsonl"):
+            continue
+        try:
+            with open(os.path.join(ARCHIVE, n), errors="replace") as f:
+                for line in f:
+                    try:
+                        v = json.loads(line).get("incident")
+                    except (ValueError, AttributeError):
+                        continue
+                    if isinstance(v, str):
+                        ids.add(v)
+        except OSError:
+            pass
+    return ids
+
+
+def unique_id(base, used):
+    """base if unused, else base-2, base-3 ... (the same convention as evidence labels)."""
+    inc_id, n = base, 1
+    while inc_id in used:
+        n += 1
+        inc_id = "%s-%d" % (base, n)
+    return inc_id
+
+
 def open_incident(app, fault, label=None):
     """Start a new evidence log, snapshot the writable files, lock the rest, inject."""
+    used_ids = archived_ids()   # read before the evidence log is reset
     m, mod = manifest(app), load_app(app)
     os.makedirs(STATE, exist_ok=True)
     open(EVIDENCE, "w").close()
@@ -107,7 +145,8 @@ def open_incident(app, fault, label=None):
         while os.path.exists(os.path.join(ARCHIVE, label + ".jsonl")):
             n += 1
             label = "%s-%d" % (base, n)
-    inc = {"id": "%s-%s" % (app, stamp), "app": app, "fault": fault, "status": "OPEN",
+    inc_id = unique_id("%s-%s" % (app, stamp), used_ids)
+    inc = {"id": inc_id, "app": app, "fault": fault, "status": "OPEN",
            "label": label,
            "locked": fingerprint(m), "snapshot": snap, "observed": observed}
     save_incident(inc)
