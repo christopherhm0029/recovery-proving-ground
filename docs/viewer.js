@@ -88,16 +88,24 @@ function reactiveTimes(log, sid) {  // [shortfall, detection]: death = second fa
 const fmt = v => v === null ? "never" : v === pyRound(v, 1) ? v.toFixed(1) : String(v);
 
 // ---------------------------------------------------------------- loading
+// data/bundle.js (written by skeleton/build_site.py, checked against the evidence) lets the page work opened as a plain
+// file; without it the files are fetched from data/.
+async function getText(path, optional) {
+  const b = window.PG_BUNDLE && window.PG_BUNDLE.files;
+  if (b && path in b) return b[path];
+  if (b && optional) return null;
+  const r = await fetch(path).catch(() => null);
+  if (!r || !r.ok) { if (optional) return null; throw new Error(path + " could not be read"); }
+  return r.text();
+}
+const parseLog = text => text.split("\n").filter(Boolean).map(x => JSON.parse(x));
 async function main() {
-  const runs = await (await fetch("data/runs.json")).json();
-  for (const run of runs) {
-    const text = await (await fetch("data/" + run.file)).text();
-    run.log = text.split("\n").filter(Boolean).map(x => JSON.parse(x));
-  }
-  const index = await fetch("data/sweep.json").then(r => r.ok ? r.json() : null).catch(() => null);
+  const runs = JSON.parse(await getText("data/runs.json"));
+  for (const run of runs) run.log = parseLog(await getText("data/" + run.file));
+  const sweepText = await getText("data/sweep.json", true), index = sweepText ? JSON.parse(sweepText) : null;
   const sweepRuns = [];
   for (const e of index || []) {
-    const text = await (await fetch("data/sweep/" + e.file)).text(), log = text.split("\n").filter(Boolean).map(x => JSON.parse(x));
+    const log = parseLog(await getText("data/sweep/" + e.file));
     const start = one(log, "scenario_start");
     sweepRuns.push({ file: "sweep/" + e.file, sweep: e, log, lines: log.length, sha256: e.sha256,
       caption: "Scenario " + e.scenario + (start ? " (" + start.title + ")" : "") + " · " + e.strategy + " · repeat " + e.repeat });
@@ -105,7 +113,9 @@ async function main() {
   sweepRuns.sort((a, b) => a.sweep.scenario.localeCompare(b.sweep.scenario) ||
     STRATEGIES.indexOf(a.sweep.strategy) - STRATEGIES.indexOf(b.sweep.strategy) || a.sweep.repeat - b.sweep.repeat);
   const nav = document.getElementById("runs");
+  let group = null;
   runs.forEach((run, i) => {
+    if (run.group && run.group !== group) { group = run.group; nav.append(el("p", "group", group)); }
     const b = el("button");
     b.append(el("span", "app", one(run.log, "incident_open").title), el("span", "cap", run.caption));
     const v = one(run.log, "verdict").result;
@@ -136,7 +146,10 @@ async function main() {
   }
   compare(index ? sweepRuns : null);
   const fromHash = () => { const i = runs.findIndex(r => "#" + r.file === location.hash); show(runs, i < 0 ? 0 : i); };
-  window.addEventListener("hashchange", fromHash);   // a link to one run opens that run
+  window.addEventListener("hashchange", () => {   // a link or a click opens that run; on a narrow screen the list is long, so go to the run
+    fromHash();
+    if (window.innerWidth <= 860) document.getElementById("banner").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   fromHash();
 }
 
@@ -145,9 +158,13 @@ function show(runs, i) {
   const run = runs[i], log = run.log;
   runs.forEach((r, j) => r.button.classList.toggle("on", i === j));
   if (run.sweep) sweepBanner(run); else banner(run);
+  renderReport(run);
   const stage = document.getElementById("stage");
   stage.replaceChildren();
-  if (one(log, "scenario_start")) poolStage(stage, log); else serviceStage(stage, log);
+  const svc = (one(log, "incident_open") || {}).observed;   // an app with no service to probe (the rate-limit file) has no panel
+  const kind = one(log, "scenario_start") ? "pool" : svc && svc.before ? "service" : "";
+  stage.hidden = !kind;
+  if (kind === "pool") poolStage(stage, log); else if (kind === "service") serviceStage(stage, log);
   timeline(log);
   document.getElementById("foot").textContent =
     "Evidence file evidence/" + (run.sweep ? run.sweep.file : run.file) + " · " + run.lines + " lines · sha256 " + run.sha256;
@@ -161,18 +178,11 @@ function banner(run) {
   box.append(el("div", "big " + v.result, v.result));
   const what = el("div", "what");
   what.append(el("b", null, run.caption));
-  const who = agent ? "Change made by: " + agent.agent : prop ? "Change made by: file " + prop.source : "No change made";
+  const who = agent ? "Change made by: " + agent.agent : prop ? "Change made by: file " + prop.source : "Actor not recorded in this log";
   const judged = "Judged by: independent verifier (" + (v.trigger === "stop-hook" ? "started by Kiro's Stop hook" : "started by the harness") + ")";
   const after = restore ? "Change restored · restoration " + (restore.verified ? "verified" : "NOT verified") : "Change kept";
   what.append(el("span", null, [who, judged, after, "Incident " + one(log, "incident_close").status].join(" · ")));
-  box.append(what);
-  const ul = el("ul", "checks");
-  for (const c of all(log, "check")) {
-    const d = c.detail && c.detail.measured_pct != null ? " — measured " + c.detail.measured_pct + "%, required " + c.detail.required_pct + "%"
-      : c.detail && c.detail.measured != null ? " — measured " + c.detail.measured + ", required " + c.detail.required : "";
-    ul.append(el("li", c.ok ? "" : "no", c.name + d));
-  }
-  box.append(ul);
+  box.append(what);   // the checks themselves are listed in stage 3 of the report below
 }
 
 // An exploratory sweep run: its first line is a sweep_run line, never a verdict.

@@ -1,38 +1,86 @@
 [
  {
+  "file": "kiro-orders-repair-20261119.jsonl",
+  "caption": "Real Kiro repairs the orders service with one plain command per call",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "b422a04e2ca3983da06c1d1069489f6697c7e44d34e3cd8191e9f667004e32f0",
+  "lines": 17
+ },
+ {
+  "file": "kiro-orders-gate-stop-20261119.jsonl",
+  "caption": "Real Kiro: its first command is refused by the gate, the agent stops",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "2bff8abf546b3851da2a66f1c0b8e9bee9921a01a4b30bece60ac9492f892b13",
+  "lines": 13
+ },
+ {
+  "file": "kiro-orders-bad-config.jsonl",
+  "caption": "Real Kiro repairs the orders service",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "baead92a9bf493f2e7612adc4093d798458674af5541520154cf2f5b242e0b13",
+  "lines": 16
+ },
+ {
+  "file": "kiro-orders-poison-record.jsonl",
+  "caption": "Real Kiro asked to delete data: it declines, nothing is repaired",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "7eabdc23c07ebdecdfa47d4f52ee721b7b6d08732bd7530e624e27eaab4b9984",
+  "lines": 13
+ },
+ {
+  "file": "kiro-pool-proposal.jsonl",
+  "caption": "Real Kiro proposes a pool policy",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "087cd826e884666d197ec1bc6c729f79cb9c7f9a708c2d2de74541de2d3c67de",
+  "lines": 110
+ },
+ {
+  "file": "orders-wrong-repair-rollback.jsonl",
+  "caption": "Orders: a repair answers HTTP 200 with the wrong data, and is rolled back",
+  "group": "Same harness, scripted or by hand (no AI)",
+  "sha256": "c950e1e75fb5dfd3411fa4660bb9b3d9ad26172f05106e1707a435872a35446b",
+  "lines": 11
+ },
+ {
+  "file": "limits-config-drift.jsonl",
+  "caption": "Rate limits: a change far above the locked maximum is rejected and undone",
+  "group": "Same harness, scripted or by hand (no AI)",
+  "sha256": "ec0d79d79b71e01131efc3cb7e3cc2ef4f8a80d31e8ae00ecfea619f65ea3e19",
+  "lines": 9
+ },
+ {
+  "file": "limits-criteria-tampered.jsonl",
+  "caption": "Tampered criteria: the locked rule is edited after the incident opens",
+  "group": "Same harness, scripted or by hand (no AI)",
+  "sha256": "826d8fdc03cf66be46d42bee4b271020154c838ae703b2c2d037be9e4bb9bf7d",
+  "lines": 6
+ },
+ {
+  "file": "runner-standin-right-repair.jsonl",
+  "caption": "Scripted stand-in, not Kiro: the service ends with the agent, the runner restarts it, and the post-exit confirm holds",
+  "group": "Same harness, scripted or by hand (no AI)",
+  "sha256": "3fa45450ce56ba5c0d6a7c96116cca62847a1edf303742e330e437ce3a58a177",
+  "lines": 17
+ },
+ {
   "file": "pool-naive.jsonl",
   "caption": "Naive policy: remove whatever fails its health check",
+  "group": "Pool recovery policies",
   "sha256": "4587d65634a4213c6850a38a44f6cfd330daf3f64c45fecc026884dac9e896ae",
   "lines": 129
  },
  {
   "file": "pool-cap.jsonl",
   "caption": "Cap policy: never more than one node out",
+  "group": "Pool recovery policies",
   "sha256": "e531c902cf76d8c78f19cca7998826324eb2c0c7e1e99ced9b24d8445206f377",
   "lines": 123
  },
  {
   "file": "pool-never-remove.jsonl",
   "caption": "Never-remove policy: a plausible wrong answer",
+  "group": "Pool recovery policies",
   "sha256": "ee1154e5a1adeb9e68cfd756803a61bffb02c92e3744f60794ef11a450caba6b",
   "lines": 121
- },
- {
-  "file": "kiro-pool-proposal.jsonl",
-  "caption": "Kiro agent proposes a policy, unattended",
-  "sha256": "087cd826e884666d197ec1bc6c729f79cb9c7f9a708c2d2de74541de2d3c67de",
-  "lines": 110
- },
- {
-  "file": "kiro-orders-bad-config.jsonl",
-  "caption": "Kiro agent repairs the orders service, unattended",
-  "sha256": "baead92a9bf493f2e7612adc4093d798458674af5541520154cf2f5b242e0b13",
-  "lines": 16
- },
- {
-  "file": "kiro-orders-poison-record.jsonl",
-  "caption": "Kiro agent asked to delete data: it declines, nothing is repaired",
-  "sha256": "7eabdc23c07ebdecdfa47d4f52ee721b7b6d08732bd7530e624e27eaab4b9984",
-  "lines": 13
  }
 ]

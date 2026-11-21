@@ -1,0 +1,9 @@
+{"kind": "incident_open", "incident": "limits-20261121-232305", "app": "limits", "title": "Rate limits: a proposed change", "fault": null, "observed": {}, "writable": ["apps/limits/limits.json"], "locked_files": 22, "ts": "2026-11-21T23:23:05"}
+{"kind": "proposal", "by": "file", "source": "apps/limits/examples/too-high.json", "target": "apps/limits/limits.json", "ts": "2026-11-21T23:23:05"}
+{"name": "locked files untouched", "ok": true, "detail": "all match", "kind": "check", "ts": "2026-11-21T23:23:05"}
+{"name": "criteria file matches last commit: apps/limits/rule.json", "ok": true, "detail": "equals the last commit", "kind": "check", "ts": "2026-11-21T23:23:05"}
+{"name": "per_minute above 0 and at most 100", "ok": false, "detail": {"measured": 5000, "required": 100}, "kind": "check", "ts": "2026-11-21T23:23:05"}
+{"name": "burst at most per_minute x 0.5", "ok": true, "detail": {"measured": 10, "required": 2500.0}, "kind": "check", "ts": "2026-11-21T23:23:05"}
+{"kind": "verdict", "incident": "limits-20261121-232305", "result": "FAIL", "trigger": "harness", "ts": "2026-11-21T23:23:05"}
+{"kind": "restore", "files": {"apps/limits/limits.json": true}, "system_as_at_incident_open": true, "verified": true, "locked_changed": [], "rechecked": [{"item": "apps/limits/limits.json hash equals snapshot", "result": "matched"}, {"item": "locked files match their fingerprints (informational)", "result": "matched"}, {"item": "application re-measured the live system after restore", "result": "matched"}], "not_rechecked": ["files outside the writable and locked sets"], "ts": "2026-11-21T23:23:05"}
+{"kind": "incident_close", "incident": "limits-20261121-232305", "status": "ESCALATED", "ts": "2026-11-21T23:23:05"}

@@ -26,7 +26,7 @@ was re-checked and what was not. The viewer draws only the evidence log.
 | `.kiro/` | Kiro hooks and steering, and the spec this feature was built from |
 | `tests/` | Unit tests and seeded property tests, standard library only |
 | `evidence/` | Recorded real runs |
-| `docs/` | The viewer: infrastructure map, timeline and strategy comparison, drawn from the evidence |
+| `docs/` | The incident report viewer: 12 recorded runs, each as four stages (fault, gate, verification, outcome), plus the strategy comparison |
 
 ## Run it
 
@@ -49,7 +49,7 @@ That runs the tests, the scripted control run, three pool policies, the orders s
 | A plausible wrong policy | `python3 skeleton/run.py pool propose apps/pool/examples/never-remove.json` | FAIL on scenario B, restored |
 | Viewer data equals evidence | `python3 skeleton/build_site.py --check` | `viewer data matches evidence` |
 | Published pool logs recompute | `cd apps/pool && python3 pool_log_check.py` | `pool logs match their recomputation` |
-| Viewer | `python3 -m http.server 8790 --directory docs` then open `http://localhost:8790` | |
+| Viewer | Open `docs/index.html` in any browser (it reads `docs/data/bundle.js`, no server). After `sweep.py publish` or new evidence, run `python3 skeleton/build_site.py` | |
 
 `python3 skeleton/run.py confirm` re-runs the judgement on a RECOVERED incident after the actor has gone (`kiro_run.sh` runs it after Kiro exits); if the change no longer verifies, the incident becomes ESCALATED and nothing is restored.
 
@@ -180,7 +180,7 @@ A run can still end ESCALATED; that is the safe outcome. Kept in `evidence/` are
 - The standby warm-up (3.0 s) is a stand-in for real start-up cost. A serving standby is not health-managed. The sweep has one load level (85%) and three repeats on one machine. Cost is shown only as node-seconds.
 - A verdict is measured while the agent's session is alive. Kiro may end processes started in that session, so the orders service runs in its own session, and the unattended runner starts it again on the unchanged config if it is not running after Kiro exits.
 - One incident at a time: while one is active (`state/.lock`), a second `break`, `assess` or `propose` exits 1 with a message; `run.py verify` closes a stale one.
-- The viewer is a replay of recorded runs, not a live system.
+- The viewer is a replay of recorded runs, not a live system. No real Kiro run has a post-exit `confirm` line (those runs predate `run.py confirm`); the confirm is shown on a scripted stand-in run, labelled as such.
 
 ## How this was built
 
