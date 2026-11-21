@@ -36,6 +36,7 @@ class NodeWarmup(unittest.TestCase):
                 with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path), timeout=5) as r:
                     return r.status, r.read().decode()
             except urllib.error.HTTPError as e:
+                e.close()
                 return e.code, ""
             except OSError:
                 time.sleep(0.1)
