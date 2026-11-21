@@ -43,7 +43,7 @@ That runs the tests, the scripted control run, three pool policies and the log c
 |---|---|---|
 | Unit and property tests | `python3 -m unittest discover tests` | `OK` |
 | Control run, no AI involved | `python3 skeleton/selftest.py` | `11 of 11` |
-| Unattended runner with a stand-in Kiro CLI (no Kiro) | `python3 skeleton/selftest.py runner` | `5 of 5` |
+| Unattended runner with a stand-in Kiro CLI (no Kiro) | `python3 skeleton/selftest.py runner` | `6 of 6` |
 | Naive policy | `python3 skeleton/run.py pool propose apps/pool/policies/naive.json` | FAIL on scenario A, restored |
 | Cap policy | `python3 skeleton/run.py pool propose apps/pool/policies/cap.json` | FAIL on scenario B, restored |
 | A plausible wrong policy | `python3 skeleton/run.py pool propose apps/pool/examples/never-remove.json` | FAIL on scenario B, restored |
@@ -163,12 +163,11 @@ skeleton/kiro_run.sh orders bad-config    # Kiro diagnoses the orders service an
 ```
 
 Kiro's `PreToolUse` hook sends every tool call through `skeleton/gate.py`; its `Stop` hook starts the verifier.
-The agent never decides whether its own change worked. The outcome varies from run to run: of six unattended orders runs
-on 19 Nov 2026, 2 ended PASS and 4 FAIL. In three, the gate refused a command (chained commands, or `find`), the agent
-stopped as its steering says, and the verifier returned FAIL and ESCALATED (`evidence/kiro-orders-gate-stop-20261119.jsonl`);
-in one, the agent was told not to repair. In the two PASS runs it repaired the service (`evidence/kiro-orders-repair-20261119.jsonl`).
-ESCALATED is the safe outcome, and it is what you may well see: any change is undone and a person takes over.
-When the gate refuses a read-only lookup (a chained `cat` or a `find`), its message names the plain read forms the agent may use instead; any other refusal still tells it to stop.
+The agent never decides whether its own change worked. Of the first six unattended orders runs (19 Nov 2026), 2 ended PASS and 4 FAIL: in three the gate refused a command
+(chained commands, or `find`) and the agent stopped; in one it was told not to repair. Because of them the orders prompt asks for one plain command per call, the service runs in its own
+session and is started again after Kiro exits, and a refused read-only lookup is told which plain read forms it may use instead. In 9 later runs, after the session fix, all ended RECOVERED and the service was still running in 7; the restart after Kiro exits was added for the other 2.
+In none of the recorded unattended runs (about 35 in the review layer's research) did the agent write a wrong repair; the rejection of a wrong repair is shown with a scripted repair (`selftest.py`, the by-hand steps above).
+A run can still end ESCALATED; that is the safe outcome. Kept in `evidence/` are `kiro-orders-gate-stop-20261119.jsonl` and `kiro-orders-repair-20261119.jsonl`; the other runs were made on clean clones by the review layer and are summarised in `KIRO.md`.
 
 ## Honest limits
 

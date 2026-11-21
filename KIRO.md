@@ -571,3 +571,8 @@ Checks:
 Problems:
 1. (a) Two harness runs started at the same time are not supported (one `state/` folder). They interfere and can crash with a traceback instead of a clear message. Not fixed here. It happened during this task: I sent A2 and the runner together instead of one at a time, and they gave `7 of 11` and `0 of 6` and left one stray orders service on 8765 (pid 52176, no pid file). I stopped that service; the tracked files were already back as committed. Run separately, A2 gave `11 of 11` and the runner `6 of 6`.
 2. (b) The demo research (#203) found no existing scenario where an unprompted Kiro agent makes a wrong repair; in about 35 unattended runs none did.
+
+### 2026-11-21, README numbers corrected
+
+Done (brief `state/task21-brief.md`, base `ff50e83`, documentation only): the README runner row now says `6 of 6` (since `kiro: 19`), and the "With Kiro" paragraph now covers the first six 19 Nov runs (2 PASS, 4 FAIL), the changes made because of them, the 9 runs after `kiro: 17` (all RECOVERED, service running in 7), the about 35 runs of #203 with no wrong repair, and which run logs are kept in `evidence/`.
+Problems: the brief names ten runs after `kiro: 17b` and three after `kiro: 18`, but no earlier entry in this file records those runs or their results, so the README leaves both out rather than estimate them.
