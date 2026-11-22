@@ -1,0 +1,10 @@
+{
+  "about": "Locked acceptance criteria for any pool policy that has a standby setting. Scenarios C and D are calibrated SLA & cost scenarios (C & D), not held-out: the thresholds were set by the owner from the exploratory sweep that ran on these same scenarios. Fingerprinted at incident open; nothing under test may edit this file.",
+  "min_ok_pct": 85.0,
+  "max_standby_node_seconds": 18,
+  "min_nodes_in_service": 3,
+  "scenarios": [
+    {"id": "C", "title": "Degrading failure", "fault": "slow", "slow_s": 8, "then": "dead", "faulty_nodes": 1, "load_pct": 85, "health": "deep", "baseline_s": 3, "fault_s": 16},
+    {"id": "D", "title": "False alarm", "fault": "slow", "slow_s": 4, "then": "none", "faulty_nodes": 1, "load_pct": 85, "health": "deep", "baseline_s": 3, "fault_s": 16}
+  ]
+}

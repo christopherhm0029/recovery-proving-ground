@@ -74,7 +74,11 @@ class TempRepo(unittest.TestCase):
         os.makedirs(pool_dir)
         os.makedirs(os.path.join(self.dir, "skeleton"))     # locked directories must exist to be fingerprinted
         os.makedirs(os.path.join(self.dir, ".kiro"))
-        shutil.copyfile(os.path.join(REPO, "apps", "pool", "app.json"), os.path.join(pool_dir, "app.json"))
+        with open(os.path.join(REPO, "apps", "pool", "app.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+        manifest["criteria"] = [CRIT]       # these tests are about one criteria file; the real two-file list is tested in test_standby_requirements
+        with open(os.path.join(pool_dir, "app.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f)
         shutil.copyfile(REAL_CRITERIA, os.path.join(pool_dir, "requirements.json"))
         with open(os.path.join(pool_dir, "app.py"), "w") as f:
             f.write(STUB)
@@ -263,10 +267,11 @@ class PoolStandbyCriteria(unittest.TestCase):
         raise AssertionError("a scenario ran")
 
     def test_missing_standby_criteria_file_gives_one_failed_check(self):
-        self.assertFalse(os.path.exists(os.path.join(REPO, self.app.STANDBY_CRITERIA)))
-        checks = self.run_check(dict(self.policy, standby="prepared"))
+        # The real file now exists (frozen in task 11), so point the check at a name that is not there.
+        with mock.patch.object(self.app, "STANDBY_CRITERIA", "apps/pool/no_such_standby_requirements.json"):
+            checks = self.run_check(dict(self.policy, standby="prepared"))
         self.assertEqual([c["ok"] for c in checks], [True, False])
-        self.assertIn("apps/pool/standby_requirements.json", checks[1]["name"])
+        self.assertIn("apps/pool/no_such_standby_requirements.json", checks[1]["name"])
 
     def test_without_standby_the_existing_path_is_unchanged(self):
         def run(policy, sc, emit):
