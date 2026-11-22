@@ -340,48 +340,48 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 10.4 Commit locally: `kiro: 10` (`KIRO.md` and `tasks.md` tick changes only)
     - _Requirements: 7.9, 7.10_
 
-- [ ] 11. OWNER CHECKPOINT: threshold approval, then create and freeze `standby_requirements.json`
+- [x] 11. OWNER CHECKPOINT: threshold approval, then create and freeze `standby_requirements.json`
   - This task starts with a stop. Kiro does not propose thresholds (4.12).
   - Keeps green: A1, A2, A3, A4, A5, A6, A8.
-  - [ ] 11.1 STOP and ask the owner for the thresholds
+  - [x] 11.1 STOP and ask the owner for the thresholds
     - Show the measured values from the sweep only. Ask for `min_ok_pct` (0.00 to 100.00), `max_standby_node_seconds` (integer) and `min_nodes_in_service` for scenarios C and D. No default and no 95% floor. Wait for the reply
     - _Requirements: 4.1, 4.3, 4.12, 8.16_
-  - [ ] 11.2 Create `apps/pool/standby_requirements.json` with exactly the owner's values and a copy of the scenarios
+  - [x] 11.2 Create `apps/pool/standby_requirements.json` with exactly the owner's values and a copy of the scenarios
     - _Requirements: 4.1, 4.3_
-  - [ ] 11.3 Add the file to `criteria` in `apps/pool/app.json`; add tests
+  - [x] 11.3 Add the file to `criteria` in `apps/pool/app.json`; add tests
     - A test asserts the scenario list in `standby_requirements.json` equals `sweep_scenarios.json` and the thresholds are in range. `/usr/bin/python3 -m unittest tests.test_standby.StandbyRequirements -v`; `git diff --exit-code apps/pool/requirements.json`
     - _Requirements: 4.2, 4.4, 5.1_
-  - [ ] 11.4 Verify task 11
+  - [x] 11.4 Verify task 11
     - A1, A2, A3, A4, A5, A6, A8 (naive and cap verdicts unchanged because they have no `standby`)
     - _Requirements: 4.2, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.11_
-  - [ ] 11.5 Append the dated `KIRO.md` entry (task 11), recording the owner's values
+  - [x] 11.5 Append the dated `KIRO.md` entry (task 11), recording the owner's values
     - _Requirements: 7.8_
-  - [ ] 11.6 Commit locally to freeze: `kiro: 11`, staging `apps/pool/standby_requirements.json`, `apps/pool/app.json`, the test file, `KIRO.md` and `tasks.md`; then `git status --short apps/pool/standby_requirements.json` is empty and `git show HEAD:apps/pool/standby_requirements.json` matches the working file
+  - [x] 11.6 Commit locally to freeze: `kiro: 11`, staging `apps/pool/standby_requirements.json`, `apps/pool/app.json`, the test file, `KIRO.md` and `tasks.md`; then `git status --short apps/pool/standby_requirements.json` is empty and `git show HEAD:apps/pool/standby_requirements.json` matches the working file
     - _Requirements: 4.13, 5.13, 7.9, 7.10_
 
-- [ ] 12. Verdict runs through the harness
+- [x] 12. Verdict runs through the harness
   - Keeps green: A1, A2, A3, A4, A5, A6, A8. No threshold, scenario parameter or tolerance changes; a FAIL is recorded as it falls.
-  - [ ] 12.1 Pre-flight
+  - [x] 12.1 Pre-flight
     - `git status --short apps/pool/standby_requirements.json apps/pool/requirements.json apps/orders/expected.json` empty; `/usr/bin/python3 skeleton/run.py status` shows no OPEN incident; 8815 free
     - _Requirements: 4.13, 5.13, 8.7_
-  - [ ] 12.2 Run the B5 verdict
+  - [x] 12.2 Run the B5 verdict
     - `/usr/bin/python3 skeleton/run.py pool propose apps/pool/examples/standby-prepared.json --label check-standby` (exactly one verdict; open incident, fingerprint, verify, restore on FAIL; node-seconds in the check detail and the evidence)
     - _Requirements: 4.5, 4.6, 4.7, 5.8, 5.9_
-  - [ ] 12.3 Run the other three strategy verdicts
+  - [x] 12.3 Run the other three strategy verdicts
     - `propose apps/pool/policies/sweep-none.json --label check-standby-none`, `sweep-always_on.json --label check-standby-always-on`, `sweep-reactive.json --label check-standby-reactive`; one verdict each
     - _Requirements: 4.5, 4.6, 5.8, 5.9_
-  - [ ] 12.4 Check restore and cleanup
+  - [x] 12.4 Check restore and cleanup
     - On every FAIL the restore line lists `rechecked` and `not_rechecked` and `git diff --exit-code apps/pool/policy.json` is clean; after a PASS, restore the single file with `git restore apps/pool/policy.json`; `run.py status` shows no OPEN incident; no listener on 8811 to 8815
     - _Requirements: 4.6, 5.6, 5.7, 8.7_
-  - [ ] 12.5 Confirm existing verdicts are unchanged (design Option 2)
+  - [x] 12.5 Confirm existing verdicts are unchanged (design Option 2)
     - A3 (naive FAIL on A), A4 (cap FAIL on B), never-remove via A7 `demo.sh`; the Kiro-proposed policy PASS is re-checked only if its policy file is present under `apps/pool/policies/` or `apps/pool/examples/` (list the directories first); otherwise report it as not re-run
     - _Requirements: 4.2, 9.3, 9.4, 9.7_
-  - [ ] 12.6 Verify task 12
+  - [x] 12.6 Verify task 12
     - A1, A2, A5, A6, A8
     - _Requirements: 9.1, 9.2, 9.5, 9.6, 9.11_
-  - [ ] 12.7 Append the dated `KIRO.md` entry (task 12): four verdicts as they fell
+  - [x] 12.7 Append the dated `KIRO.md` entry (task 12): four verdicts as they fell
     - _Requirements: 7.8_
-  - [ ] 12.8 Commit locally: `kiro: 12`, staging the verdict evidence files the harness wrote (`evidence/check-standby*.jsonl`, not edited), `KIRO.md` and `tasks.md`
+  - [x] 12.8 Commit locally: `kiro: 12`, staging the verdict evidence files the harness wrote (`evidence/check-standby*.jsonl`, not edited), `KIRO.md` and `tasks.md`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 13. Viewer and publishing
