@@ -26,7 +26,7 @@ fi
 [ "$APP" = "pool" ] && cp apps/pool/policies/naive.json apps/pool/policy.json
 /usr/bin/python3 skeleton/run.py "$APP" break "$FAULT" --label "$LABEL" || exit 1
 if [ "$APP" = "pool" ]; then
-  PROMPT="The recovery policy for the four-node pool has failed its proving-ground trials. Read apps/pool/POLICY.md and the results of the earlier trials in evidence/pool-naive.jsonl and evidence/pool-cap.jsonl (the scenario_start, scenario_end and check lines matter; tick lines are detail). Explain why each policy failed, then propose one policy and write it to apps/pool/policy.json."
+  PROMPT="The recovery policy for the four-node pool has failed its proving-ground trials. Read apps/pool/POLICY.md and the results of the earlier trials in evidence/pool-naive.jsonl and evidence/pool-cap.jsonl (the scenario_start, scenario_end and check lines matter; tick lines are detail). The policy may also contain an optional standby setting (none, always_on, reactive or prepared), explained in apps/pool/POLICY.md. Explain why each policy failed, then propose one policy and write it to apps/pool/policy.json."
 else
   PROMPT="The orders service on http://localhost:8765 is returning errors. Diagnose it from the evidence, state the cause and the one repair you propose, then carry it out. Use one plain command per tool call: no chaining, pipes or redirection."
 fi

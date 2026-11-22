@@ -415,18 +415,18 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 13.10 Commit locally: `kiro: 13`, staging `docs/`, `skeleton/build_site.py`, `KIRO.md` and `tasks.md` by name
     - _Requirements: 7.9, 7.10_
 
-- [ ] 14. `kiro_run.sh` guard and prompt sentence
+- [x] 14. `kiro_run.sh` guard and prompt sentence
   - Keeps green: A1, A2, A5, A6, A8. `git diff --exit-code .kiro/hooks/proving-ground.json` stays empty. This task comes just before the Kiro CLI checkpoint (task 15).
-  - [ ] 14.1 Small edit to `skeleton/kiro_run.sh`: `KIRO_CLI` guard and one prompt sentence
+  - [x] 14.1 Small edit to `skeleton/kiro_run.sh`: `KIRO_CLI` guard and one prompt sentence
     - Guard at the top, before anything is copied: path missing or not executable gives non-zero exit, a message naming the path, `apps/pool/policy.json` unchanged. Prompt gains one sentence about the optional `standby` setting. No other change (`git diff skeleton/kiro_run.sh` reviewed)
     - Check: `KIRO_CLI=/nope skeleton/kiro_run.sh pool; echo $?` (non-zero, names `/nope`), `git diff --exit-code apps/pool/policy.json`, `/usr/bin/python3 skeleton/run.py status` (no OPEN incident)
     - _Requirements: 7.18, 7.20, 8.10_
-  - [ ] 14.2 Verify task 14
+  - [x] 14.2 Verify task 14
     - A1, A2, A5, A6, A8; `git diff --exit-code .kiro/hooks/proving-ground.json`; `ls .kiro/steering .kiro/hooks`
     - _Requirements: 7.6, 9.1, 9.2, 9.5, 9.6, 9.11_
-  - [ ] 14.3 Append the dated `KIRO.md` entry (task 14)
+  - [x] 14.3 Append the dated `KIRO.md` entry (task 14)
     - _Requirements: 7.8_
-  - [ ] 14.4 Commit locally: `kiro: 14`, staging `skeleton/kiro_run.sh`, `KIRO.md` and `tasks.md`
+  - [x] 14.4 Commit locally: `kiro: 14`, staging `skeleton/kiro_run.sh`, `KIRO.md` and `tasks.md`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 15. OWNER CHECKPOINT: Kiro CLI run (B9)
