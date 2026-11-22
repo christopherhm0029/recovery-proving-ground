@@ -26,7 +26,7 @@ was re-checked and what was not. The viewer draws only the evidence log.
 | `.kiro/` | Kiro hooks and steering, and the spec this feature was built from |
 | `tests/` | Unit tests and seeded property tests, standard library only |
 | `evidence/` | Recorded real runs |
-| `docs/` | The incident report viewer: 12 recorded runs, each as four stages (fault, gate, verification, outcome), plus the strategy comparison |
+| `docs/` | The incident report viewer: a split hero (what the agent reports, what the verifier catches), a three-case walkthrough, 12 recorded runs as four stages each, the strategy comparison, and a table of the Kiro features used |
 
 ## Run it
 

@@ -102,6 +102,7 @@ const parseLog = text => text.split("\n").filter(Boolean).map(x => JSON.parse(x)
 async function main() {
   const runs = JSON.parse(await getText("data/runs.json"));
   for (const run of runs) run.log = parseLog(await getText("data/" + run.file));
+  for (const draw of [window.renderHero, window.renderSandbox]) try { draw(runs); } catch (e) { console.error(e); }   // hero.js and sandbox.js; a failure there must not stop the viewer
   const sweepText = await getText("data/sweep.json", true), index = sweepText ? JSON.parse(sweepText) : null;
   const sweepRuns = [];
   for (const e of index || []) {

@@ -1,7 +1,9 @@
 <!doctype html>
-<!-- Recovery Proving Ground viewer. One static page, no libraries.
+<!-- Recovery Proving Ground viewer. One static page, no libraries, no network requests.
      It reads recorded evidence logs from data/*.jsonl and data/sweep/*.jsonl and draws them. It holds no
-     results of its own: every light, bar, number and verdict comes from a log line or is recomputed from log lines. -->
+     results of its own: every light, bar, number and verdict comes from a log line or is recomputed from log lines.
+     The hero and the walkthrough read recorded runs too. The numbers in the "Built with Kiro" table are checked
+     against the repository by skeleton/build_site.py --check (data-fact). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -20,6 +22,23 @@
     <span>Four or five local processes, not a fleet · generated traffic · a pass means "not broken in these ways"</span>
   </div>
 </header>
+<section class="wrap hero" aria-label="The problem and the answer">
+  <p class="pitch">An AI agent can repair three guardrails: <b>Checkout Data Integrity</b> (<code>orders</code>), <b>API Rate-Limit Policy</b>
+    (<code>limits</code>) and <b>Standby Capacity SLA</b> (<code>pool</code>). An independent verifier it cannot edit, not the agent, decides whether the repair worked.
+    <span class="dim">The three are small local demo applications, each standing in for one of those guardrails.</span></p>
+  <div class="split">
+    <article id="hero-claim" class="card claim" aria-live="polite">Loading the recorded run…</article>
+    <article id="hero-catch" class="card catch" aria-live="polite"></article>
+  </div>
+</section>
+<section class="wrap" aria-label="Interactive walkthrough">
+  <div class="card sandbox">
+    <h2>Test the circuit breaker <small>an interactive walkthrough, not a live system: each case replays a recorded run</small></h2>
+    <div id="sandbox-btns" class="cases"></div>
+    <div id="sandbox-out" class="sbout"><p class="dim">Pick a case. Each one shows what the agent does, what the gate allows or refuses, and what the verifier measures afterwards.</p></div>
+  </div>
+</section>
+<h2 class="wrap sel">Evidence replay: pick a recorded run</h2>
 <div class="layout">
   <nav id="runs" aria-label="Recorded runs"></nav>
   <main>
@@ -34,8 +53,25 @@
     <p class="foot" id="foot"></p>
   </main>
 </div>
+<section class="wrap" aria-label="Built with Kiro">
+  <div class="card">
+    <h2>Built with Kiro <small>where each Kiro feature shows up in this repository</small></h2>
+    <ul class="matrix">
+      <li><b>Spec-driven development</b><code>.kiro/specs/verified-adaptive-resilience/</code>
+        <span>EARS requirements, a design with <b data-fact="properties">21</b> correctness properties and <b data-fact="tasks">16</b> tasks. Each finished task is one local <code>kiro: N</code> commit.</span></li>
+      <li><b>Property-based and unit testing</b><code>tests/</code>
+        <span><b data-fact="tests">104</b> tests, seeded property tests included, standard library only. The last full run passed on Python 3.9 and 3.14 (KIRO.md).</span></li>
+      <li><b>Workspace steering</b><code>.kiro/steering/</code>
+        <span><b data-fact="steering">4</b> steering files. They require the standard library only, no network beyond 127.0.0.1, and the rules of engagement: change only the listed file, and after a refusal stop and say a human is needed.</span></li>
+      <li><b>Dual-layer hooks</b><code>.kiro/hooks/proving-ground.json</code>
+        <span><code>PreToolUse</code> runs the deterministic gate (<code>skeleton/gate.py</code>) before every tool call. <code>Stop</code> runs the independent verifier (<code>run.py verify</code>). A second hook runs the unit tests when a Python file is saved.</span></li>
+    </ul>
+  </div>
+</section>
 <script src="data/bundle.js"></script>
 <script src="report.js"></script>
+<script src="hero.js"></script>
+<script src="sandbox.js"></script>
 <script src="viewer.js"></script>
 </body>
 </html>

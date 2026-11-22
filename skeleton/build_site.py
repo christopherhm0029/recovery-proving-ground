@@ -10,8 +10,10 @@
 The viewer (docs/index.html) reads these logs directly and holds no numbers of its own.
 The captions and group names below are the only hand-written text; they are labels, not data.
 """
+import glob
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -74,6 +76,42 @@ def build():
     print("published %d runs to docs/data (and docs/data/bundle.js)" % len(index))
 
 
+def page_facts():
+    """Figures the page states about the repository, counted from the repository itself."""
+    def read(*p):
+        with open(os.path.join(core.ROOT, *p), encoding="utf-8") as f:
+            return f.read()
+    spec = os.path.join(".kiro", "specs", "verified-adaptive-resilience")
+    tests = sum(len(re.findall(r"^\s+def test_", open(f, encoding="utf-8").read(), re.M))
+                for f in glob.glob(os.path.join(core.ROOT, "tests", "*.py")))
+    return {"properties": len(set(re.findall(r"Property (\d+)", read(spec, "design.md")))),
+            "tasks": len(re.findall(r"^- \[.\] \d+\. ", read(spec, "tasks.md"), re.M)),
+            "tests": tests,
+            "steering": len(glob.glob(os.path.join(core.ROOT, ".kiro", "steering", "*.md")))}
+
+
+def check_page():
+    """The numbers in docs/index.html equal the repository's; the walkthrough's gate sentence is gate.py's; the hooks are wired."""
+    bad = []
+    with open(os.path.join(core.ROOT, "docs", "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    for name, n in page_facts().items():
+        m = re.search(r'data-fact="%s">(\d+)<' % name, html)
+        if not m or int(m.group(1)) != n:
+            bad.append("index.html says %s for %s, the repository has %d" % (m.group(1) if m else "nothing", name, n))
+    sentence = re.search(r'GATE_TEMPLATE = "(.*?)"', open(os.path.join(core.ROOT, "docs", "sandbox.js"), encoding="utf-8").read())
+    if not sentence or sentence.group(1) not in open(os.path.join(core.ROOT, "skeleton", "gate.py"), encoding="utf-8").read():
+        bad.append("the gate sentence in docs/sandbox.js is not in skeleton/gate.py")
+    with open(os.path.join(core.ROOT, ".kiro", "hooks", "proving-ground.json"), encoding="utf-8") as f:
+        hooks = {h["trigger"]: h["action"]["command"] for h in json.load(f)["hooks"]}
+    if "skeleton/gate.py" not in hooks.get("PreToolUse", "") or "run.py verify" not in hooks.get("Stop", ""):
+        bad.append("the page says PreToolUse runs the gate and Stop runs the verifier; proving-ground.json does not")
+    for b in bad:
+        print("  FAIL  " + b)
+    print("  %s  %-34s figures and wording on the page match the repository" % ("ok  " if not bad else "FAIL", "index.html"))
+    return len(bad)
+
+
 def check():
     """Every published log equals its evidence file; tick counts add up to scenario totals."""
     bad = 0
@@ -111,6 +149,7 @@ def check():
         same = False
     bad += not same
     print("  %s  %-34s equals what docs/data gives" % ("ok  " if same else "FAIL", "bundle.js"))
+    bad += check_page()
     print("viewer data matches evidence" if not bad else "%d run(s) do not match" % bad)
     return 1 if bad else 0
 
