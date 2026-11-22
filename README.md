@@ -26,7 +26,7 @@ was re-checked and what was not. The viewer draws only the evidence log.
 | `.kiro/` | Kiro hooks and steering, and the spec this feature was built from |
 | `tests/` | Unit tests and seeded property tests, standard library only |
 | `evidence/` | Recorded real runs |
-| `docs/` | The incident report viewer: a split hero (what the agent reports, what the verifier catches), a three-case walkthrough, 12 recorded runs as four stages each, the strategy comparison, and a table of the Kiro features used |
+| `docs/` | The incident report viewer: a split hero (what the agent reports, what the verifier catches), a three-case walkthrough, 20 recorded runs as four stages each, the strategy comparison, and a table of the Kiro features used |
 
 ## Run it
 
@@ -151,11 +151,11 @@ Findings as they fell:
 - The pre-registered check that the reactive delay equals warm-up plus detection (H5) is **inconsistent** in all three repeats
   (differences 1.81, 1.84 and 1.76 s against 1.0 s). Several other predictions missed too; `design.md` lists each beside its value.
 
-No verdict run through the harness was made for standby (tasks 11 and 12 were not done), so this is a measurement, not a verdict.
+The sweep is a measurement, not a verdict. The owner then set locked thresholds from it (`apps/pool/standby_requirements.json`: at least 85.0% answered correctly, at most 18 standby node-seconds, at least 3 core nodes in service) and four verdicts were run through the harness (`evidence/check-standby*.jsonl`): `prepared` PASS; `none` and `reactive` FAIL on scenario C availability (70.3% and 72.3%); `always_on` FAIL on cost (23.24 and 23.1 node-seconds). Scenarios C and D are calibrated SLA & cost scenarios (C & D), not held-out: the thresholds were set from the sweep that ran on them.
 
 ## With Kiro
 
-Needs the Kiro command line (the recorded runs used 3.2.1), signed in (`kiro-cli login`). If it is not on `PATH`, set `KIRO_CLI=/path/to/kiro-cli`.
+Needs the Kiro command line (the 19 Nov runs used 3.2.1, the 22 Nov runs 3.5.0), signed in (`kiro-cli login`). If it is not on `PATH`, set `KIRO_CLI=/path/to/kiro-cli`.
 
 ```bash
 skeleton/kiro_run.sh pool                 # Kiro reads the failed trials and proposes a policy
@@ -167,7 +167,7 @@ The agent never decides whether its own change worked. Of the first six unattend
 (chained commands, or `find`) and the agent stopped; in one it was told not to repair. Because of them the orders prompt asks for one plain command per call, the service runs in its own
 session and is started again after Kiro exits, and a refused read-only lookup is told which plain read forms it may use instead. In 9 later runs, after the session fix, all ended RECOVERED and the service was still running in 7; the restart after Kiro exits was added for the other 2.
 In none of the recorded unattended runs (about 35 in the review layer's research) did the agent write a wrong repair; the rejection of a wrong repair is shown with a scripted repair (`selftest.py`, the by-hand steps above).
-A run can still end ESCALATED; that is the safe outcome. Kept in `evidence/` are `kiro-orders-gate-stop-20261119.jsonl` and `kiro-orders-repair-20261119.jsonl`; the other runs were made on clean clones by the review layer and are summarised in `KIRO.md`.
+A run can still end ESCALATED; that is the safe outcome. On 22 Nov, one more unattended `orders` run ended RECOVERED and its post-exit `confirm` held (`kiro-orders-confirm-run.jsonl`). The pool trial, as run: two runs in which Kiro's first command was chained and refused, so Kiro stopped (`kiro-pool-standby-trial.jsonl`, `-2`; FAIL, ESCALATED); then, after the one-plain-command sentence from the `orders` prompt was added to the pool prompt, one run that wrote `standby: prepared` and PASSED, with the confirm holding (`-3`). That is one pass in three, and Kiro had read the locked thresholds, so it is not a test of generalization. The machine slept during the verdict pass, so one scenario's times and cost in that log are not a clean measurement (the viewer says so); the post-exit confirm pass ran undisturbed and passed. Kept in `evidence/` are these runs and `kiro-orders-gate-stop-20261119.jsonl` and `kiro-orders-repair-20261119.jsonl`; the other runs were made on clean clones by the review layer and are summarised in `KIRO.md`.
 
 ## Honest limits
 
@@ -176,11 +176,11 @@ A run can still end ESCALATED; that is the safe outcome. Kept in `evidence/` are
 - Restore puts the system back to the state before the change. If that state was already broken, it is still broken; a FAIL hands the incident to a person (ESCALATED).
 - The gate's rules are hand-written, and Kiro's hook exit code 2 (refuse) is observed behaviour, not documented.
 - The gate confines an agent that acts through Kiro's tools. Someone with direct access to the files is outside what it can stop. The git comparison does not stop someone who can rewrite history or commit a changed criteria file.
-- "Really dead" nodes are running processes told to fail every request, not killed processes. The Kiro agent could read the scenarios and earlier results, so its passing policy is fitted to these two scenarios.
+- "Really dead" nodes are running processes told to fail every request, not killed processes. The Kiro agent could read the scenarios, earlier results and the locked thresholds, so its passing policy is fitted to these two scenarios.
 - The standby warm-up (3.0 s) is a stand-in for real start-up cost. A serving standby is not health-managed. The sweep has one load level (85%) and three repeats on one machine. Cost is shown only as node-seconds.
 - A verdict is measured while the agent's session is alive. Kiro may end processes started in that session, so the orders service runs in its own session, and the unattended runner starts it again on the unchanged config if it is not running after Kiro exits.
 - One incident at a time: while one is active (`state/.lock`), a second `break`, `assess` or `propose` exits 1 with a message; `run.py verify` closes a stale one.
-- The viewer is a replay of recorded runs, not a live system. No real Kiro run has a post-exit `confirm` line (those runs predate `run.py confirm`); the confirm is shown on a scripted stand-in run, labelled as such.
+- The viewer is a replay of recorded runs, not a live system. The 19 Nov Kiro runs have no post-exit `confirm` line (they predate `run.py confirm`); two later Kiro runs do, and the scripted stand-in run that also shows it is labelled as a stand-in.
 
 ## How this was built
 

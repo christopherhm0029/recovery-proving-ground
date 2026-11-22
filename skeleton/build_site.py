@@ -26,6 +26,11 @@ KIRO, HARNESS, POOL = ("Real Kiro CLI runs, unattended", "Same harness, scripted
 RUNS = [
     ("kiro-orders-repair-20261119", "Real Kiro repairs the orders service with one plain command per call", KIRO),
     ("kiro-orders-gate-stop-20261119", "Real Kiro: its first command is refused by the gate, the agent stops", KIRO),
+    ("kiro-orders-confirm-run", "Real Kiro repairs the orders service; the post-exit confirm held (6 checks)", KIRO),
+    ("kiro-pool-standby-trial-3", "Real Kiro writes a pool policy with standby prepared; PASS on the calibrated C and D scenarios, "
+                                  "confirm held", KIRO),
+    ("kiro-pool-standby-trial", "Real Kiro on the pool: a chained first command is refused, Kiro stops (run 1)", KIRO),
+    ("kiro-pool-standby-trial-2", "Real Kiro on the pool: the same refusal and stop (run 2)", KIRO),
     ("kiro-orders-bad-config", "Real Kiro repairs the orders service", KIRO),
     ("kiro-orders-poison-record", "Real Kiro asked to delete data: it declines, nothing is repaired", KIRO),
     ("kiro-pool-proposal", "Real Kiro proposes a pool policy", KIRO),
@@ -34,6 +39,10 @@ RUNS = [
     ("limits-criteria-tampered", "Tampered criteria: the locked rule is edited after the incident opens", HARNESS),
     ("runner-standin-right-repair", "Scripted stand-in, not Kiro: the service ends with the agent, the runner restarts it, "
                                     "and the post-exit confirm holds", HARNESS),
+    ("check-standby", "Standby prepared: PASS on all four scenarios (C and D are calibrated, not held-out)", POOL),
+    ("check-standby-none", "No standby: FAIL, scenario C availability below the locked 85.0%", POOL),
+    ("check-standby-reactive", "Standby reactive: FAIL, scenario C availability below the locked 85.0%", POOL),
+    ("check-standby-always-on", "Standby always on: FAIL, standby node-seconds above the locked budget of 18", POOL),
     ("pool-naive", "Naive policy: remove whatever fails its health check", POOL),
     ("pool-cap", "Cap policy: never more than one node out", POOL),
     ("pool-never-remove", "Never-remove policy: a plausible wrong answer", POOL),
@@ -43,6 +52,17 @@ RUNS = [
 def rows(path):
     with open(path) as f:
         return [json.loads(x) for x in f if x.strip()]
+
+
+def verdict_pass(log):
+    """The lines of the pass that ended in the verdict. A log can hold more than one pass of the scenarios (an interrupted
+    attempt, the post-exit confirm); sums are only meaningful within one pass. Same rule as verdictPass() in docs/report.js."""
+    v = next((i for i, r in enumerate(log) if r["kind"] == "verdict"), None)
+    starts = [i for i, r in enumerate(log) if r["kind"] == "scenario_start" and v is not None and i < v]
+    if not starts:
+        return log
+    first = log[starts[0]]["scenario"]
+    return log[[i for i in starts if log[i]["scenario"] == first][-1]:v]
 
 
 BUNDLE = os.path.join(DATA, "bundle.js")
@@ -122,12 +142,12 @@ def check():
         same = core.sha(src) == core.sha(pub) == run["sha256"]
         log = rows(pub)
         sums = {}
-        for r in log:
+        for r in verdict_pass(log):
             if r["kind"] == "tick":
                 s = sums.setdefault(r["scenario"], [0, 0])
                 s[0] += r["done"]
                 s[1] += r["ok"]
-        ends = {r["scenario"]: [r["sent"], r["ok"]] for r in log if r["kind"] == "scenario_end"}
+        ends = {r["scenario"]: [r["sent"], r["ok"]] for r in verdict_pass(log) if r["kind"] == "scenario_end"}
         verdicts = [r["result"] for r in log if r["kind"] == "verdict"]
         checks_ok = all(r["ok"] for r in log if r["kind"] == "check")
         consistent = sums == ends and len(verdicts) == 1 and (verdicts[0] == "PASS") == checks_ok

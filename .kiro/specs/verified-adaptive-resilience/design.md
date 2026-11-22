@@ -660,7 +660,7 @@ Plain HTML, CSS and JavaScript. No library. Requests only to files under `docs/d
 | Task log | After each task, one entry appended to `KIRO.md`: date `YYYY-MM-DD`, task id, what was done, unittest output, problems or "none". The "Kiro in development" section is rewritten to say the first version came from a different assistant (Claude Code) and this feature was built through Kiro, and claims only work that has a commit, a spec task or an evidence file. |
 | Commits | One local commit per task, message `kiro: <task id>`, no push. If the commit fails the task stays unmarked and the changes stay in the tree. |
 | Spec files | `.config.kiro`, `requirements.md`, `design.md`, `tasks.md` are committed first, in task 1, as `kiro: 1`, before any code exists. The Pre-registration section is therefore frozen in git by that commit. |
-| B9 flow | The user runs `KIRO_CLI=/Users/christopher/dev/labs/hackathon-spikes/proving-ground-spike/tools/kiro-cli-3.2.1/kiro-cli skeleton/kiro_run.sh pool` and signs in when asked. Kiro writes a policy with a `standby` setting to `apps/pool/policy.json`. Exactly one verdict is recorded. The prompt gains the one `standby` sentence. |
+| B9 flow | The user runs `KIRO_CLI=<path to the vetted kiro-cli 3.2.1> skeleton/kiro_run.sh pool` and signs in when asked. Kiro writes a policy with a `standby` setting to `apps/pool/policy.json`. Exactly one verdict is recorded. The prompt gains the one `standby` sentence. |
 
 ## Correctness Properties
 

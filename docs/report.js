@@ -7,12 +7,23 @@
   const first = (log, kind) => log.find(r => r.kind === kind);
   const every = (log, kind) => log.filter(r => r.kind === kind);
   const cut = (t, n) => { t = String(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+  const CAL = "calibrated SLA & cost scenarios (C & D), not held-out";   // how scenarios C and D are described everywhere
   const FRAMING = {   // what each application stands for; labels, not data
     orders: "Checkout data integrity: the orders service must return the real order data",
     limits: "Rate-limit config drift: a limit must stay inside the locked maximum",
     pool: "Capacity under node failure: the pool must keep answering while nodes fail",
-    sweep: "Standby capacity SLA: how to keep a fifth node ready for a failing pool"
+    sweep: "Standby capacity SLA: how to keep a fifth node ready for a failing pool (scenarios C and D are " + CAL + ")"
   };
+  // A log can hold several passes of the pool scenarios (the verdict, a post-exit confirm, an interrupted attempt).
+  // The pass that ended in the verdict is the slice from the last start of the first scenario before the verdict line.
+  function verdictPass(log) {
+    const v = log.findIndex(r => r.kind === "verdict");
+    const starts = log.map((r, i) => (r.kind === "scenario_start" && i < v ? i : -1)).filter(i => i >= 0);
+    if (v < 0 || !starts.length) return log;
+    const first = log[starts[0]].scenario;
+    return log.slice(starts.filter(i => log[i].scenario === first).pop(), v);
+  }
+  const passCount = log => { const s = log.filter(r => r.kind === "scenario_start"); return s.length ? s.filter(r => r.scenario === s[0].scenario).length : 0; };
   const standin = run => /stand-in/i.test(run.caption || "");   // the caption says so; the log itself does not record the CLI
   const CRITERIA = "criteria file matches last commit: ";
   const GENERIC = [" hash equals snapshot", "locked files match their fingerprints (informational)"];
@@ -57,12 +68,14 @@
   const badge = (ok, text) => mk("span", "badge " + (ok === null ? "na" : ok ? "ok" : "no"), (ok === null ? "– " : ok ? "✓ " : "✗ ") + text);
 
   function faultStage(log, open, framing) {
-    const c = card(1, "Fault injected"), starts = every(log, "scenario_start");
+    const c = card(1, "Fault injected"), starts = every(verdictPass(log), "scenario_start"), passes = passCount(log);
     c.append(line("frame", framing), line("dim", open.title + " · " + open.app));
     c.append(line(null, open.fault ? "Fault: " + open.fault : "No fault injected: a proposed change is judged"));
     const o = open.observed || {};
     if (o.before && o.after) c.append(line(null, "Service: HTTP " + o.before.status + " → HTTP " + o.after.status + " " + cut(JSON.stringify(o.after.body), 90)));
     for (const s of starts) c.append(line("dim", "Scenario " + s.scenario + ": " + s.title + " at " + s.load_pct + "% load"));
+    if (starts.some(s => s.scenario === "C" || s.scenario === "D")) c.append(line("dim", "Scenarios C and D are " + CAL + ": the owner set their thresholds from the sweep that ran on them."));
+    if (passes > 1) c.append(line("dim", "The log holds " + passes + " passes of these scenarios (the verdict, the post-exit confirm and any interrupted attempt). This view shows the pass that ended in the verdict."));
     c.append(line("dim", "May change: " + (open.writable || []).join(", ") + " · " + open.locked_files + " files locked"));
     return c;
   }
@@ -151,5 +164,8 @@
   }
 
   window.renderReport = renderReport;
+  window.verdictPass = verdictPass;
+  window.passCount = passCount;
+  window.CAL = CAL;
   window.handoffLines = handoffLines;
 })();

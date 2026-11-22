@@ -432,7 +432,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 - [x] 15. OWNER CHECKPOINT: Kiro CLI run (B9)
   - The owner runs the command and signs in. The agent does not run it. This task ends in a stop and waits.
   - [x] 15.1 Pre-flight and hand-off
-    - `test -x /Users/christopher/dev/labs/hackathon-spikes/proving-ground-spike/tools/kiro-cli-3.2.1/kiro-cli`; no OPEN incident; tracked files clean; 8815 free; `apps/pool/policy.json` equals the committed file. Give the owner this command: `KIRO_CLI=/Users/christopher/dev/labs/hackathon-spikes/proving-ground-spike/tools/kiro-cli-3.2.1/kiro-cli skeleton/kiro_run.sh pool`
+    - `test -x <path to the vetted kiro-cli 3.2.1>`; no OPEN incident; tracked files clean; 8815 free; `apps/pool/policy.json` equals the committed file. Give the owner this command: `KIRO_CLI=<path to the vetted kiro-cli 3.2.1> skeleton/kiro_run.sh pool`
     - _Requirements: 7.18, 8.7_
   - [x] 15.2 STOP and wait for the owner to run it and report
     - _Requirements: 7.18, 8.15_
@@ -500,7 +500,7 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
 | B6 | `/usr/bin/python3 -m unittest tests.test_integrity -v`, then `git status --short apps/pool/requirements.json` | OK, file unchanged |
 | B7 | `/usr/bin/python3 -m unittest tests.test_standby -v` | Properties pass with at least 1,000 cases each |
 | B8 | Owner runs `/usr/bin/python3 -m http.server 8790 --directory docs`, opens a standby run, 375 px check | fifth node, counter, comparison card; scrollWidth at most 375 |
-| B9 | `KIRO_CLI=/Users/christopher/dev/labs/hackathon-spikes/proving-ground-spike/tools/kiro-cli-3.2.1/kiro-cli skeleton/kiro_run.sh pool`; bad path: `KIRO_CLI=/nope skeleton/kiro_run.sh pool` | one verdict; bad path exits non-zero naming the path, `git diff apps/pool/policy.json` empty |
+| B9 | `KIRO_CLI=<path to the vetted kiro-cli 3.2.1> skeleton/kiro_run.sh pool`; bad path: `KIRO_CLI=/nope skeleton/kiro_run.sh pool` | one verdict; bad path exits non-zero naming the path, `git diff apps/pool/policy.json` empty |
 | B10 | `git log --oneline \| grep 'kiro: '`, `ls .kiro/steering .kiro/hooks`, `git diff --exit-code .kiro/hooks/proving-ground.json`, `git status --short .kiro/specs KIRO.md` | commits, files present, clean |
 
 ## Requirement coverage

@@ -22,6 +22,7 @@ import standby  # noqa: E402  (recomputation lives in standby.py)
 
 SECONDS_TOL = 0.1      # node-seconds tolerance (requirement 6.8)
 POINTS_TOL = 0.1       # availability tolerance in percentage points (requirement 6.9)
+CLOCK_SLACK_S = 5.0    # a scenario whose last tick is later than baseline_s + fault_s by more than this is noted (machine sleep)
 LEGACY = "legacy, not rechecked: tick lines count by completion, not send time (gap up to 1.9 points)"
 STANDBY_LINES = ("standby_start", "standby_stop", "standby_join", "standby_signal")
 
@@ -75,6 +76,12 @@ def check_scenario(sid, mine):
         problems.append("missing scenario_start")
     end = ends[0]
     ticks = [ln for ln in mine if ln.get("kind") == "tick"]
+    # Note, not a failure: the numbers still recompute, but a run that lasted far longer than planned had a clock jump.
+    plan = (starts[0].get("baseline_s") or 0) + (starts[0].get("fault_s") or 0) if starts else 0
+    times = [standby._time(tk) for tk in ticks if standby._time(tk) is not None]
+    if plan and times and max(times) > plan + CLOCK_SLACK_S:
+        notes.append("CLOCK JUMP: last tick at t=%.1f s of a planned %s s (machine sleep?); node-seconds and timings are not a clean measurement"
+                     % (max(times), plan))
     fault_t = standby._fault_time(mine)
     if fault_t is None:
         problems.append("missing fault")
@@ -120,21 +127,48 @@ def check_scenario(sid, mine):
     return problems, notes
 
 
+MISSING_END = "missing scenario_end (incomplete or aborted run)"
+
+
+def passes(lines):
+    # The log split into passes: a new pass starts when a scenario starts a second time (a post-exit confirm, or a
+    # verdict re-run after an interrupted attempt, writes the scenarios into the same log again). One pass for most logs.
+    cuts, seen = [0], set()
+    for i, ln in enumerate(lines):
+        if ln.get("kind") == "scenario_start":
+            if ln.get("scenario") in seen:
+                cuts.append(i)
+                seen = set()
+            seen.add(ln.get("scenario"))
+    return [lines[a:b] for a, b in zip(cuts, cuts[1:] + [len(lines)])]
+
+
 def check_lines(run, lines):
-    # Check one pool log; return (ok, one report line naming the run).
-    sids = []
-    for ln in lines:
-        if ln.get("kind") in ("scenario_start", "scenario_end", "tick", "fault") + STANDBY_LINES:
-            if ln.get("scenario") not in sids:
-                sids.append(ln.get("scenario"))
-    if not sids:
+    # Check one pool log, one pass at a time; return (ok, one report line naming the run).
+    chunks = passes(lines)
+    verdict_at = next((i for i, ln in enumerate(lines) if ln.get("kind") == "verdict"), None)
+    start = 0
+    verdict_pass = len(chunks) - 1                  # no verdict line: every pass must be complete
+    for n, chunk in enumerate(chunks):
+        if verdict_at is not None and start <= verdict_at:
+            verdict_pass = n
+        start += len(chunk)
+    parts, ok, found = [], True, False
+    for n, chunk in enumerate(chunks):
+        sids = []
+        for ln in chunk:
+            if ln.get("kind") in ("scenario_start", "scenario_end", "tick", "fault") + STANDBY_LINES:
+                if ln.get("scenario") not in sids:
+                    sids.append(ln.get("scenario"))
+        found = found or bool(sids)
+        for sid in sids:
+            problems, notes = check_scenario(sid, [ln for ln in chunk if ln.get("scenario") == sid])
+            if n < verdict_pass and problems == [MISSING_END]:     # cut off before the verdict pass: nothing was judged from it
+                problems, notes = [], ["interrupted before scenario_end, no verdict drawn from it, not checked"]
+            ok = ok and not problems
+            parts.append("%s%s: %s" % (sid, " (pass %d)" % (n + 1) if len(chunks) > 1 else "", "; ".join(problems or notes)))
+    if not found:
         return False, "FAIL  %s  missing scenario_start: no scenario lines" % run
-    parts, ok = [], True
-    for sid in sids:
-        mine = [ln for ln in lines if ln.get("scenario") == sid]
-        problems, notes = check_scenario(sid, mine)
-        ok = ok and not problems
-        parts.append("%s: %s" % (sid, "; ".join(problems or notes)))
     return ok, "%s  %s  %s" % ("ok  " if ok else "FAIL", run, " | ".join(parts))
 
 

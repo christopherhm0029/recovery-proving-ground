@@ -14,6 +14,34 @@
   "lines": 13
  },
  {
+  "file": "kiro-orders-confirm-run.jsonl",
+  "caption": "Real Kiro repairs the orders service; the post-exit confirm held (6 checks)",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "db3185821485ca2ff30bf6da5a99c740fb1521ca4c037d629c0f1521015d6e53",
+  "lines": 23
+ },
+ {
+  "file": "kiro-pool-standby-trial-3.jsonl",
+  "caption": "Real Kiro writes a pool policy with standby prepared; PASS on the calibrated C and D scenarios, confirm held",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "6c085ef11ec78165f8148472170e1ed2f0877f67b2474da3554713cde4c09572",
+  "lines": 682
+ },
+ {
+  "file": "kiro-pool-standby-trial.jsonl",
+  "caption": "Real Kiro on the pool: a chained first command is refused, Kiro stops (run 1)",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "fa487d8020ad289ea28edd6a3e5449968b175132f1c66981111d12b369d89e42",
+  "lines": 130
+ },
+ {
+  "file": "kiro-pool-standby-trial-2.jsonl",
+  "caption": "Real Kiro on the pool: the same refusal and stop (run 2)",
+  "group": "Real Kiro CLI runs, unattended",
+  "sha256": "39f3b96e704ff3c385ef7245e0dc7039da815a6eba65baa3ba8079916b071a30",
+  "lines": 130
+ },
+ {
   "file": "kiro-orders-bad-config.jsonl",
   "caption": "Real Kiro repairs the orders service",
   "group": "Real Kiro CLI runs, unattended",
@@ -61,6 +89,34 @@
   "group": "Same harness, scripted or by hand (no AI)",
   "sha256": "3fa45450ce56ba5c0d6a7c96116cca62847a1edf303742e330e437ce3a58a177",
   "lines": 17
+ },
+ {
+  "file": "check-standby.jsonl",
+  "caption": "Standby prepared: PASS on all four scenarios (C and D are calibrated, not held-out)",
+  "group": "Pool recovery policies",
+  "sha256": "fda3a6da56a764d98887a9d49781400c0d442a64417ffc56c871eaea45fa3a11",
+  "lines": 242
+ },
+ {
+  "file": "check-standby-none.jsonl",
+  "caption": "No standby: FAIL, scenario C availability below the locked 85.0%",
+  "group": "Pool recovery policies",
+  "sha256": "a3cec0b595f85e2f29299e476dfca61efdd395b0d8fbee78676b9ed112a40ee1",
+  "lines": 209
+ },
+ {
+  "file": "check-standby-reactive.jsonl",
+  "caption": "Standby reactive: FAIL, scenario C availability below the locked 85.0%",
+  "group": "Pool recovery policies",
+  "sha256": "f5201ac6615eabe151aafa0e9754b5b5c35e674f032cf4e748ec02adbc3180fe",
+  "lines": 213
+ },
+ {
+  "file": "check-standby-always-on.jsonl",
+  "caption": "Standby always on: FAIL, standby node-seconds above the locked budget of 18",
+  "group": "Pool recovery policies",
+  "sha256": "a2988820a039a1e2c690c0875b682809ae6f58ad3a9538c4814a6216bc274061",
+  "lines": 248
  },
  {
   "file": "pool-naive.jsonl",

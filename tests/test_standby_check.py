@@ -247,5 +247,60 @@ class SweepScenarios(unittest.TestCase):
             self.assertNotIn("min_ok_pct", sc)          # exploratory: no thresholds
 
 
+class Passes(unittest.TestCase):
+    """A log can hold several passes of the scenarios (verdict, post-exit confirm, an interrupted attempt): each is checked on its own."""
+    def setUp(self):
+        self.rnd = scaffold.random.Random(scaffold.SEED)
+        self.one = gen_log(self.rnd)
+        self.verdict = {"kind": "verdict", "result": "PASS"}
+    def copy(self):
+        return [dict(x) for x in self.one]
+    def test_two_complete_passes_pass_and_say_which_pass(self):
+        ok, line = check.check_lines("run-x", self.copy() + [self.verdict] + self.copy())
+        self.assertTrue(ok, line)
+        self.assertIn("C (pass 1)", line)
+        self.assertIn("C (pass 2)", line)
+    def test_one_pass_report_is_unchanged(self):
+        ok, line = check.check_lines("run-x", self.copy())
+        self.assertTrue(ok, line)
+        self.assertNotIn("(pass", line)
+    def test_a_wrong_number_in_a_later_pass_still_fails(self):
+        again = self.copy()
+        again[-1]["standby_node_seconds"] = round(again[-1]["standby_node_seconds"] + 0.5, 2)
+        ok, line = check.check_lines("run-x", self.copy() + [self.verdict] + again)
+        self.assertFalse(ok)
+        self.assertIn("C (pass 2)", line)
+    def test_a_pass_before_the_verdict_cut_off_before_its_end_is_noted_not_failed(self):
+        ok, line = check.check_lines("run-x", self.copy()[:-1] + self.copy() + [self.verdict] + self.copy())
+        self.assertTrue(ok, line)
+        self.assertIn("interrupted before scenario_end", line)
+    def test_the_verdict_pass_must_be_complete(self):
+        ok, line = check.check_lines("run-x", self.copy() + self.copy()[:-1] + [self.verdict])
+        self.assertFalse(ok)
+        self.assertIn("missing scenario_end", line)
+    def test_a_pass_after_the_verdict_must_be_complete(self):
+        ok, line = check.check_lines("run-x", self.copy() + [self.verdict] + self.copy()[:-1])
+        self.assertFalse(ok)
+        self.assertIn("missing scenario_end", line)
+    def test_a_single_cut_off_log_still_fails(self):
+        ok, line = check.check_lines("run-x", self.copy()[:-1])
+        self.assertFalse(ok)
+        self.assertIn("missing scenario_end", line)
+    def test_a_duplicate_end_inside_one_pass_still_fails(self):
+        ok, line = check.check_lines("run-x", self.copy() + [dict(self.copy()[-1])])
+        self.assertFalse(ok)
+        self.assertIn("duplicate", line)
+    def test_clock_jump_is_noted_and_does_not_fail_a_consistent_log(self):
+        log = self.copy()
+        log[0]["baseline_s"], log[0]["fault_s"] = 3, 10        # planned 13 s; the generated ticks run to about 19 s
+        ok, line = check.check_lines("run-x", log)
+        self.assertTrue(ok, line)
+        self.assertIn("CLOCK JUMP", line)
+    def test_no_clock_jump_note_for_a_run_of_planned_length(self):
+        log = self.copy()
+        log[0]["baseline_s"], log[0]["fault_s"] = 3, 16
+        ok, line = check.check_lines("run-x", log)
+        self.assertTrue(ok, line)
+        self.assertNotIn("CLOCK JUMP", line)
 if __name__ == "__main__":
     unittest.main()

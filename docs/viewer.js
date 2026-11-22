@@ -200,9 +200,11 @@ function sweepBanner(run) {
 
 // ---------------------------------------------------------------- pool: map + chart + playback
 function poolStage(stage, log) {
+  log = verdictPass(log);   // report.js: a log may hold several passes; draw the one that ended in the verdict
   const starts = all(log, "scenario_start");
   const tabs = el("div", "tabs"), body = el("div");
   stage.append(el("h2", null, "Infrastructure map"), tabs, body);
+  if (starts.some(s => s.scenario === "C" || s.scenario === "D")) tabs.before(el("p", "meta", "Scenarios C and D are " + CAL + "."));
   starts.forEach((s, i) => {
     const b = el("button", null, "Scenario " + s.scenario + " · " + s.title);
     b.onclick = () => { [...tabs.children].forEach(x => x.classList.toggle("on", x === b)); scenario(body, log, s); };
@@ -214,6 +216,7 @@ function poolStage(stage, log) {
 function scenario(body, log, s) {
   clearInterval(timer);
   const sid = s.scenario, ticks = log.filter(r => r.kind === "tick" && r.scenario === sid);
+  const planned = (s.baseline_s || 0) + (s.fault_s || 0), lastT = ticks.length ? ticks[ticks.length - 1].t : 0;
   const fault = log.find(r => r.kind === "fault" && r.scenario === sid), end = log.find(r => r.kind === "scenario_end" && r.scenario === sid);
   const faults = log.filter(r => r.kind === "fault" && r.scenario === sid), sb = s.policy && s.policy.standby;
   const sbs = sb ? standbyTrack(log, sid) : null;
@@ -221,6 +224,8 @@ function scenario(body, log, s) {
   const meta = el("p", "meta", "Policy under test: ");
   meta.append(el("code", null, JSON.stringify(s.policy)),
     document.createTextNode(" · load " + s.load_pct + "% of the pool (" + s.requests_per_second + " requests/s, generated) · fault: " + s.fault + " on " + s.faulty_nodes.join(", ")));
+  if (planned && lastT > planned + 5) body.append(el("p", "standin", "Clock jump: this scenario's last tick is at t = " + lastT.toFixed(1) + " s, but it was planned for " + planned +
+    " s (the machine slept during it). Times and standby node-seconds in this scenario are not a clean measurement; the answered-correctly figures are still the recorded ones."));
   const stats = el("div", "stats"), sA = el("b"), sN = el("b"), sF = el("b", null, end.ok_pct_during_fault + "%");
   const stat = (b, label) => { const d = el("div"); d.append(b, el("span", null, label)); stats.append(d); };
   stat(sA, "of requests finished since the fault, answered correctly (so far)"); stat(sN, sb ? "core nodes in service, and the standby" : "nodes in service");
@@ -356,7 +361,8 @@ function compare(sweepRuns) {
   if (!sweepRuns) { card.append(el("p", "meta", "Not run yet")); return; }
   const repeats = [...new Set(sweepRuns.map(r => r.sweep.repeat))].sort((a, b) => a - b);
   h.append(el("small", null, repeats.length + " repeats, one machine"));
-  card.append(el("p", "meta", "Every number below is recomputed in this page from the published sweep logs. " +
+  card.append(el("p", "meta", "Scenarios C and D are " + CAL + ": the sweep ran on them and the owner set the locked thresholds from its results. " +
+    "Every number below is recomputed in this page from the published sweep logs. " +
     "Same ordering in all repeats is judged with the pre-registered tie tolerances. No verdict is given."));
   for (const sid of [...new Set(sweepRuns.map(r => r.sweep.scenario))].sort()) {
     const runs = sweepRuns.filter(r => r.sweep.scenario === sid), start = one(runs[0].log, "scenario_start") || {};
