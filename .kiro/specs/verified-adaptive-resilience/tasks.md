@@ -429,19 +429,19 @@ Nothing in this plan edits `apps/pool/requirements.json` or `apps/orders/expecte
   - [x] 14.4 Commit locally: `kiro: 14`, staging `skeleton/kiro_run.sh`, `KIRO.md` and `tasks.md`
     - _Requirements: 7.9, 7.10_
 
-- [ ] 15. OWNER CHECKPOINT: Kiro CLI run (B9)
+- [x] 15. OWNER CHECKPOINT: Kiro CLI run (B9)
   - The owner runs the command and signs in. The agent does not run it. This task ends in a stop and waits.
-  - [ ] 15.1 Pre-flight and hand-off
+  - [x] 15.1 Pre-flight and hand-off
     - `test -x /Users/christopher/dev/labs/hackathon-spikes/proving-ground-spike/tools/kiro-cli-3.2.1/kiro-cli`; no OPEN incident; tracked files clean; 8815 free; `apps/pool/policy.json` equals the committed file. Give the owner this command: `KIRO_CLI=/Users/christopher/dev/labs/hackathon-spikes/proving-ground-spike/tools/kiro-cli-3.2.1/kiro-cli skeleton/kiro_run.sh pool`
     - _Requirements: 7.18, 8.7_
-  - [ ] 15.2 STOP and wait for the owner to run it and report
+  - [x] 15.2 STOP and wait for the owner to run it and report
     - _Requirements: 7.18, 8.15_
-  - [ ] 15.3 Record the outcome, read-only
+  - [x] 15.3 Record the outcome, read-only
     - Exactly one verdict (PASS or FAIL, as it fell) in the evidence output; `run.py status` shows no OPEN incident; the policy Kiro wrote and whether it has a `standby` setting; `git diff --exit-code apps/pool/requirements.json apps/pool/standby_requirements.json apps/orders/expected.json` is empty (Kiro proposed no thresholds); A1, A2, A5, A6, A8
     - _Requirements: 4.12, 7.19, 8.7, 9.1, 9.2, 9.5, 9.6, 9.11_
-  - [ ] 15.4 Append the dated `KIRO.md` entry (task 15), recording the verdict and the owner's report
+  - [x] 15.4 Append the dated `KIRO.md` entry (task 15), recording the verdict and the owner's report
     - _Requirements: 7.8_
-  - [ ] 15.5 Commit locally: `kiro: 15`, staging the harness-written evidence file for the run, `KIRO.md` and `tasks.md`
+  - [x] 15.5 Commit locally: `kiro: 15`, staging the harness-written evidence file for the run, `KIRO.md` and `tasks.md`
     - _Requirements: 7.9, 7.10_
 
 - [ ] 16. README honest limits and final `KIRO.md`
