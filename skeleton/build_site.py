@@ -111,17 +111,18 @@ def page_facts():
 
 
 def check_page():
-    """The numbers in docs/index.html equal the repository's; the walkthrough's gate sentence is gate.py's; the hooks are wired."""
+    """Every number in docs/index.html equals the repository's; the control room's gate sentence is gate.py's; the hooks are wired."""
     bad = []
     with open(os.path.join(core.ROOT, "docs", "index.html"), encoding="utf-8") as f:
         html = f.read()
     for name, n in page_facts().items():
-        m = re.search(r'data-fact="%s">(\d+)<' % name, html)
-        if not m or int(m.group(1)) != n:
-            bad.append("index.html says %s for %s, the repository has %d" % (m.group(1) if m else "nothing", name, n))
-    sentence = re.search(r'GATE_TEMPLATE = "(.*?)"', open(os.path.join(core.ROOT, "docs", "sandbox.js"), encoding="utf-8").read())
+        said = re.findall(r'data-fact="%s">(\d+)<' % name, html)    # every place the page states it, not only the first
+        if not said or any(int(x) != n for x in said):
+            bad.append("index.html says %s for %s, the repository has %d" % ("/".join(said) or "nothing", name, n))
+    with open(os.path.join(core.ROOT, "docs", "model.js"), encoding="utf-8") as f:
+        sentence = re.search(r'GATE_TEMPLATE = "(.*?)"', f.read())
     if not sentence or sentence.group(1) not in open(os.path.join(core.ROOT, "skeleton", "gate.py"), encoding="utf-8").read():
-        bad.append("the gate sentence in docs/sandbox.js is not in skeleton/gate.py")
+        bad.append("the gate sentence in docs/model.js is not in skeleton/gate.py")
     with open(os.path.join(core.ROOT, ".kiro", "hooks", "proving-ground.json"), encoding="utf-8") as f:
         hooks = {h["trigger"]: h["action"]["command"] for h in json.load(f)["hooks"]}
     if "skeleton/gate.py" not in hooks.get("PreToolUse", "") or "run.py verify" not in hooks.get("Stop", ""):

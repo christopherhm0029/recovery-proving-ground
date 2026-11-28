@@ -1,8 +1,7 @@
-// Recovery Proving Ground viewer logic.
-// Loads data/runs.json and each evidence log, then draws them. Nothing here invents a
-// value: every number shown is read from a log line or summed from log lines.
-// It also loads data/sweep.json (the exploratory standby sweep, no verdict), replays each sweep run
-// and draws the four-strategy comparison, recomputed here with the formulas of apps/pool/standby.py.
+// Recovery Proving Ground viewer: loading, the metric ports and the evidence deep dive.
+// getText() reads data/bundle.js (or fetches data/); measure() and the ordering helpers are ports of apps/pool/standby.py
+// and sweep.py; poolStage(), serviceStage(), compare() and timeline() draw the deep dive below the control room.
+// Nothing here invents a value: every number shown is read from a log line or summed from log lines. Wired up by app.js.
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const svg = (tag, attrs, text) => {
   const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -99,105 +98,6 @@ async function getText(path, optional) {
   return r.text();
 }
 const parseLog = text => text.split("\n").filter(Boolean).map(x => JSON.parse(x));
-async function main() {
-  const runs = JSON.parse(await getText("data/runs.json"));
-  for (const run of runs) run.log = parseLog(await getText("data/" + run.file));
-  for (const draw of [window.renderHero, window.renderSandbox]) try { draw(runs); } catch (e) { console.error(e); }   // hero.js and sandbox.js; a failure there must not stop the viewer
-  const sweepText = await getText("data/sweep.json", true), index = sweepText ? JSON.parse(sweepText) : null;
-  const sweepRuns = [];
-  for (const e of index || []) {
-    const log = parseLog(await getText("data/sweep/" + e.file));
-    const start = one(log, "scenario_start");
-    sweepRuns.push({ file: "sweep/" + e.file, sweep: e, log, lines: log.length, sha256: e.sha256,
-      caption: "Scenario " + e.scenario + (start ? " (" + start.title + ")" : "") + " · " + e.strategy + " · repeat " + e.repeat });
-  }
-  sweepRuns.sort((a, b) => a.sweep.scenario.localeCompare(b.sweep.scenario) ||
-    STRATEGIES.indexOf(a.sweep.strategy) - STRATEGIES.indexOf(b.sweep.strategy) || a.sweep.repeat - b.sweep.repeat);
-  const nav = document.getElementById("runs");
-  let group = null;
-  runs.forEach((run, i) => {
-    if (run.group && run.group !== group) { group = run.group; nav.append(el("p", "group", group)); }
-    const b = el("button");
-    b.append(el("span", "app", one(run.log, "incident_open").title), el("span", "cap", run.caption));
-    const v = one(run.log, "verdict").result;
-    b.append(el("span", "pill " + v, v + (one(run.log, "restore") ? " · restored" : " · kept")));
-    b.onclick = () => { if (location.hash === "#" + run.file) show(runs, i); else location.hash = run.file; };
-    nav.append(b);
-    run.button = b;
-  });
-  if (sweepRuns.length) nav.append(el("p", "group", "Exploratory sweep, no verdict"));
-  for (const sid of [...new Set(sweepRuns.map(r => r.sweep.scenario))]) {   // compact: one small group per scenario
-    const mineRuns = sweepRuns.filter(r => r.sweep.scenario === sid), start = one(mineRuns[0].log, "scenario_start") || {};
-    const box = el("div", "sweepgrp");
-    box.append(el("span", "cap", "Scenario " + sid + (start.title ? " · " + start.title : "")), el("span", "pill EXP", "exploratory · no verdict"));
-    for (const strategy of STRATEGIES) {
-      const row = el("div", "srow");
-      row.append(el("span", "sname", strategy));
-      for (const run of mineRuns.filter(r => r.sweep.strategy === strategy)) {
-        const b = el("button", "rep", "r" + run.sweep.repeat), i = runs.length;
-        b.title = "Exploratory sweep, no verdict · " + run.caption;
-        b.onclick = () => { if (location.hash === "#" + run.file) show(runs, i); else location.hash = run.file; };
-        row.append(b);
-        run.button = b;
-        runs.push(run);
-      }
-      box.append(row);
-    }
-    nav.append(box);
-  }
-  compare(index ? sweepRuns : null);
-  const fromHash = () => { const i = runs.findIndex(r => "#" + r.file === location.hash); show(runs, i < 0 ? 0 : i); };
-  window.addEventListener("hashchange", () => {   // a link or a click opens that run; on a narrow screen the list is long, so go to the run
-    fromHash();
-    if (window.innerWidth <= 860) document.getElementById("banner").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  fromHash();
-}
-
-function show(runs, i) {
-  clearInterval(timer);
-  const run = runs[i], log = run.log;
-  runs.forEach((r, j) => r.button.classList.toggle("on", i === j));
-  if (run.sweep) sweepBanner(run); else banner(run);
-  renderReport(run);
-  const stage = document.getElementById("stage");
-  stage.replaceChildren();
-  const svc = (one(log, "incident_open") || {}).observed;   // an app with no service to probe (the rate-limit file) has no panel
-  const kind = one(log, "scenario_start") ? "pool" : svc && svc.before ? "service" : "";
-  stage.hidden = !kind;
-  if (kind === "pool") poolStage(stage, log); else if (kind === "service") serviceStage(stage, log);
-  timeline(log);
-  document.getElementById("foot").textContent =
-    "Evidence file evidence/" + (run.sweep ? run.sweep.file : run.file) + " · " + run.lines + " lines · sha256 " + run.sha256;
-}
-
-// ---------------------------------------------------------------- verdict banner
-function banner(run) {
-  const log = run.log, v = one(log, "verdict"), restore = one(log, "restore"), agent = one(log, "agent_start"), prop = one(log, "proposal");
-  const box = document.getElementById("banner");
-  box.replaceChildren();
-  box.append(el("div", "big " + v.result, v.result));
-  const what = el("div", "what");
-  what.append(el("b", null, run.caption));
-  const who = agent ? "Change made by: " + agent.agent : prop ? "Change made by: file " + prop.source : "Actor not recorded in this log";
-  const judged = "Judged by: independent verifier (" + (v.trigger === "stop-hook" ? "started by Kiro's Stop hook" : "started by the harness") + ")";
-  const after = restore ? "Change restored · restoration " + (restore.verified ? "verified" : "NOT verified") : "Change kept";
-  what.append(el("span", null, [who, judged, after, "Incident " + one(log, "incident_close").status].join(" · ")));
-  box.append(what);   // the checks themselves are listed in stage 3 of the report below
-}
-
-// An exploratory sweep run: its first line is a sweep_run line, never a verdict.
-function sweepBanner(run) {
-  const head = one(run.log, "sweep_run") || {}, box = document.getElementById("banner");
-  box.replaceChildren(el("div", "big EXP", "EXPLORATORY"));
-  const what = el("div", "what");
-  what.append(el("b", null, "Exploratory sweep run · " + run.caption));
-  what.append(el("span", null, ["No verdict and no incident (sweep_run line: verdict " + head.verdict + ", incident " + head.incident + ")",
-    "strategy " + head.strategy, "repeat " + head.repeat, "git head " + String(head.git_head).slice(0, 7),
-    "pre-registration sha256 " + String(head.prereg_sha256).slice(0, 8)].join(" · ")));
-  box.append(what);
-}
-
 // ---------------------------------------------------------------- pool: map + chart + playback
 function poolStage(stage, log) {
   log = verdictPass(log);   // report.js: a log may hold several passes; draw the one that ended in the verdict
@@ -470,4 +370,3 @@ function timeline(log) {
   }
 }
 
-main().catch(e => { document.getElementById("stage").textContent = "Could not load the recorded runs: " + e; });

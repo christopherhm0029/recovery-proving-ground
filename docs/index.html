@@ -1,77 +1,96 @@
 <!doctype html>
-<!-- Recovery Proving Ground viewer. One static page, no libraries, no network requests.
-     It reads recorded evidence logs from data/*.jsonl and data/sweep/*.jsonl and draws them. It holds no
-     results of its own: every light, bar, number and verdict comes from a log line or is recomputed from log lines.
-     The hero and the walkthrough read recorded runs too. The numbers in the "Built with Kiro" table are checked
-     against the repository by skeleton/build_site.py --check (data-fact). -->
+<!-- Recovery Proving Ground control room. One static page: no libraries, no fonts, no network requests.
+     Every run on it is a recorded evidence log (data/*.jsonl and data/sweep/*.jsonl, bundled into data/bundle.js so the page
+     also works opened as a plain file). Nothing on it is live, and it holds no results of its own. The numbers marked
+     data-fact are checked against the repository by skeleton/build_site.py --check. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Recovery Proving Ground</title>
+<title>Recovery Proving Ground · deterministic circuit breaker for AI agents</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1>Recovery Proving Ground</h1>
-    <p class="tag">Prove a recovery policy against real failure before you trust it, judged by a check it cannot edit.</p>
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l7.5 3.2v5.4c0 4.8-3.2 8.6-7.5 10.8-4.3-2.2-7.5-6-7.5-10.8V6z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.9"/></svg></span>
+    <div><h1>Recovery Proving Ground</h1><p>Deterministic circuit breaker for AI agents</p></div>
   </div>
-  <div class="replay" title="Nothing on this page is live. Each run was executed on real local processes and recorded.">
-    <b>Replay of real recorded runs</b>
-    <span>Four or five local processes, not a fleet · generated traffic · a pass means "not broken in these ways"</span>
+  <nav id="scenarios" class="scen" aria-label="Scenarios and recorded runs"></nav>
+  <div class="right">
+    <span class="status" title="The gate and the verifier are plain rules, with no language model in the loop. 149 tests in tests/, counted by skeleton/build_site.py --check; all passed on Python 3.9 and 3.14 at the last recorded run (KIRO.md). This page does not run them.">
+      <span class="sdot" aria-hidden="true"></span><span>Zero-LLM verifier · <b data-fact="tests">149</b>/<b data-fact="tests">149</b> tests</span></span>
+    <button id="kiro-btn" class="btn" type="button" aria-haspopup="dialog">Built with Kiro</button>
   </div>
 </header>
-<section class="wrap hero" aria-label="The problem and the answer">
-  <p class="pitch">An AI agent can repair three guardrails: <b>Checkout Data Integrity</b> (<code>orders</code>), <b>API Rate-Limit Policy</b>
-    (<code>limits</code>) and <b>Standby Capacity SLA</b> (<code>pool</code>). An independent verifier it cannot edit, not the agent, decides whether the repair worked.
-    <span class="dim">The three are small local demo applications, each standing in for one of those guardrails.</span></p>
-  <div class="split">
-    <article id="hero-claim" class="card claim" aria-live="polite">Loading the recorded run…</article>
-    <article id="hero-catch" class="card catch" aria-live="polite"></article>
-  </div>
+
+<main class="room">
+  <section id="canvas-card" class="ccard" aria-label="Topology of the recorded run">
+    <div class="chead">
+      <div id="alert" class="alert" aria-live="polite"><p class="atitle">Loading the recorded runs…</p></div>
+      <div class="cmeta">
+        <span class="replaybadge" title="Each run was executed on real local processes and recorded. Nothing on this page is live.">Replay · recorded run, not live</span>
+        <ul class="legend" aria-label="Colour key">
+          <li class="l-ok">verified</li><li class="l-bad">caught</li><li class="l-blue">inspecting</li><li class="l-warn">tamper · bypass</li>
+        </ul>
+      </div>
+    </div>
+    <div id="canvas" class="canvas"></div>
+    <div class="sbar">
+      <div id="stepper" aria-label="Steps of the incident"></div>
+    </div>
+  </section>
+  <aside id="inspector" class="inspector" aria-label="Inspector"></aside>
+</main>
+
+<section class="deep" aria-labelledby="deep-h">
+  <div class="deephead"><h2 id="deep-h">Evidence deep dive</h2><span id="deep-sub" class="isub"></span></div>
+  <section id="stage" class="card"></section>
+  <section id="compare" class="card"></section>
+  <details class="card tl">
+    <summary><span class="tlh">Event timeline</span> <small>every row is one line of the evidence log · click a row to see it</small></summary>
+    <ol id="timeline"></ol>
+  </details>
+  <p class="foot" id="foot"></p>
 </section>
-<section class="wrap" aria-label="Interactive walkthrough">
-  <div class="card sandbox">
-    <h2>Test the circuit breaker <small>an interactive walkthrough, not a live system: each case replays a recorded run</small></h2>
-    <div id="sandbox-btns" class="cases"></div>
-    <div id="sandbox-out" class="sbout"><p class="dim">Pick a case. Each one shows what the agent does, what the gate allows or refuses, and what the verifier measures afterwards.</p></div>
+
+<footer class="pagefoot">Four or five local processes on one machine, not a fleet · generated traffic · a pass means "not broken in these tested ways", never "safe" · MIT licence</footer>
+
+<div id="scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer" aria-label="All recorded runs" inert>
+  <div class="dhead">
+    <div><span class="micro">Run browser</span><h2>All recorded runs</h2></div>
+    <button id="drawer-close" class="btn" type="button">Close</button>
   </div>
-</section>
-<h2 class="wrap sel">Evidence replay: pick a recorded run</h2>
-<div class="layout">
-  <nav id="runs" aria-label="Recorded runs"></nav>
-  <main>
-    <section id="banner" class="card banner"></section>
-    <section id="report" class="card"></section>
-    <section id="stage" class="card"></section>
-    <section id="compare" class="card"></section>
-    <section class="card">
-      <h2>Timeline <small>every row is one line of the evidence log · click a row to see it</small></h2>
-      <ol id="timeline"></ol>
-    </section>
-    <p class="foot" id="foot"></p>
-  </main>
-</div>
-<section class="wrap" aria-label="Built with Kiro">
-  <div class="card">
-    <h2>Built with Kiro <small>where each Kiro feature shows up in this repository</small></h2>
-    <ul class="matrix">
-      <li><b>Spec-driven development</b><code>.kiro/specs/verified-adaptive-resilience/</code>
-        <span>EARS requirements, a design with <b data-fact="properties">21</b> correctness properties and <b data-fact="tasks">16</b> tasks. Each finished task is one local <code>kiro: N</code> commit.</span></li>
-      <li><b>Property-based and unit testing</b><code>tests/</code>
-        <span><b data-fact="tests">149</b> tests, seeded property tests included, standard library only. The last full run passed on Python 3.9 and 3.14 (KIRO.md).</span></li>
-      <li><b>Workspace steering</b><code>.kiro/steering/</code>
-        <span><b data-fact="steering">4</b> steering files. They require the standard library only, no network beyond 127.0.0.1, and the rules of engagement: change only the listed file, and after a refusal stop and say a human is needed.</span></li>
-      <li><b>Dual-layer hooks</b><code>.kiro/hooks/proving-ground.json</code>
-        <span><code>PreToolUse</code> runs the deterministic gate (<code>skeleton/gate.py</code>) before every tool call. <code>Stop</code> runs the independent verifier (<code>run.py verify</code>). A second hook runs the unit tests when a Python file is saved.</span></li>
-    </ul>
-  </div>
-</section>
+  <p class="dnote">Every run was executed on real local processes and recorded. <b>Live Kiro CLI</b> runs are the real Kiro CLI, unattended; <b>scripted stand-in</b> is a shell script, not Kiro; <b>policy file</b> and <b>by hand</b> runs have no agent.</p>
+  <div id="drawer-list"></div>
+</aside>
+
+<dialog id="kiro-dialog" class="kdialog" aria-labelledby="kiro-h">
+  <form method="dialog" class="khead">
+    <div><span class="micro">Architecture proof</span><h2 id="kiro-h">Built with Kiro</h2><p class="isub">Where each Kiro feature shows up in this repository.</p></div>
+    <button class="btn" type="submit">Close</button>
+  </form>
+  <ul class="matrix">
+    <li><b>Spec-driven development</b><code>.kiro/specs/verified-adaptive-resilience/</code>
+      <span>EARS requirements, a design with <b data-fact="properties">21</b> correctness properties and <b data-fact="tasks">16</b> tasks. Each finished task is one local <code>kiro: N</code> commit.</span></li>
+    <li><b>Property-based and unit testing</b><code>tests/</code>
+      <span><b data-fact="tests">149</b> tests, seeded property tests included, standard library only. The last full run passed on Python 3.9 and 3.14 (KIRO.md).</span></li>
+    <li><b>Workspace steering</b><code>.kiro/steering/</code>
+      <span><b data-fact="steering">4</b> steering files. They require the standard library only, no network beyond 127.0.0.1, and the rules of engagement: change only the listed file, and after a refusal stop and say a human is needed.</span></li>
+    <li><b>Dual-layer hooks</b><code>.kiro/hooks/proving-ground.json</code>
+      <span><code>PreToolUse</code> runs the deterministic gate (<code>skeleton/gate.py</code>) before every tool call. <code>Stop</code> runs the independent verifier (<code>run.py verify</code>). A second hook runs the unit tests when a Python file is saved.</span></li>
+  </ul>
+  <p class="knote">The three applications are small local stand-ins: <code>orders</code> for checkout data integrity, <code>limits</code> for an API rate-limit policy, <code>pool</code> for a standby capacity SLA. Scenarios C and D of <code>pool</code> are calibrated SLA &amp; cost scenarios (C &amp; D), not held-out.</p>
+</dialog>
+
 <script src="data/bundle.js"></script>
 <script src="report.js"></script>
-<script src="hero.js"></script>
-<script src="sandbox.js"></script>
 <script src="viewer.js"></script>
+<script src="model.js"></script>
+<script src="canvas.js"></script>
+<script src="inspector.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
