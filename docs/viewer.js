@@ -1,6 +1,7 @@
 // Recovery Proving Ground viewer: loading, the metric ports and the evidence deep dive.
 // getText() reads data/bundle.js (or fetches data/); measure() and the ordering helpers are ports of apps/pool/standby.py
-// and sweep.py; poolStage(), serviceStage(), compare() and timeline() draw the deep dive below the control room.
+// and sweep.py; standbyTrack() follows the standby per tick; compare() and timeline() draw part of the deep dive
+// (the architecture diagram, chart and service panels are in deep.js).
 // Nothing here invents a value: every number shown is read from a log line or summed from log lines. Wired up by app.js.
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const svg = (tag, attrs, text) => {
@@ -98,135 +99,6 @@ async function getText(path, optional) {
   return r.text();
 }
 const parseLog = text => text.split("\n").filter(Boolean).map(x => JSON.parse(x));
-// ---------------------------------------------------------------- pool: map + chart + playback
-function poolStage(stage, log) {
-  log = verdictPass(log);   // report.js: a log may hold several passes; draw the one that ended in the verdict
-  const starts = all(log, "scenario_start");
-  const tabs = el("div", "tabs"), body = el("div");
-  stage.append(el("h2", null, "Infrastructure map"), tabs, body);
-  if (starts.some(s => s.scenario === "C" || s.scenario === "D")) tabs.before(el("p", "meta", "Scenarios C and D are " + CAL + "."));
-  starts.forEach((s, i) => {
-    const b = el("button", null, "Scenario " + s.scenario + " · " + s.title);
-    b.onclick = () => { [...tabs.children].forEach(x => x.classList.toggle("on", x === b)); scenario(body, log, s); };
-    tabs.append(b);
-    if (i === 0) b.click();
-  });
-}
-
-function scenario(body, log, s) {
-  clearInterval(timer);
-  const sid = s.scenario, ticks = log.filter(r => r.kind === "tick" && r.scenario === sid);
-  const planned = (s.baseline_s || 0) + (s.fault_s || 0), lastT = ticks.length ? ticks[ticks.length - 1].t : 0;
-  const fault = log.find(r => r.kind === "fault" && r.scenario === sid), end = log.find(r => r.kind === "scenario_end" && r.scenario === sid);
-  const faults = log.filter(r => r.kind === "fault" && r.scenario === sid), sb = s.policy && s.policy.standby;
-  const sbs = sb ? standbyTrack(log, sid) : null;
-  body.replaceChildren();
-  const meta = el("p", "meta", "Policy under test: ");
-  meta.append(el("code", null, JSON.stringify(s.policy)),
-    document.createTextNode(" · load " + s.load_pct + "% of the pool (" + s.requests_per_second + " requests/s, generated) · fault: " + s.fault + " on " + s.faulty_nodes.join(", ")));
-  if (planned && lastT > planned + 5) body.append(el("p", "standin", "Clock jump: this scenario's last tick is at t = " + lastT.toFixed(1) + " s, but it was planned for " + planned +
-    " s (the machine slept during it). Times and standby node-seconds in this scenario are not a clean measurement; the answered-correctly figures are still the recorded ones."));
-  const stats = el("div", "stats"), sA = el("b"), sN = el("b"), sF = el("b", null, end.ok_pct_during_fault + "%");
-  const stat = (b, label) => { const d = el("div"); d.append(b, el("span", null, label)); stats.append(d); };
-  stat(sA, "of requests finished since the fault, answered correctly (so far)"); stat(sN, sb ? "core nodes in service, and the standby" : "nodes in service");
-  stat(sF, "recorded result for the whole fault window");
-  const sS = el("b"), sT = el("b", null, sb ? nodeSeconds(log, sid).toFixed(2) + " s" : "");
-  if (sb) { stat(sS, "standby node-seconds so far"); stat(sT, "standby node-seconds for the whole run, from its start and stop lines"); }
-
-  // map: balancer on top, one box per node, a wire to each node that is in service
-  const W = sb ? 800 : 640, map = svg("svg", { viewBox: "0 0 " + W + " 250", role: "img", "aria-label": "Pool map" });
-  map.append(svg("rect", { class: "hub", x: 250, y: 14, width: 140, height: 40, rx: 10 }), svg("text", { x: 320, y: 39, "text-anchor": "middle" }, "balancer"));
-  const parts = {};
-  s.nodes.forEach((n, i) => {
-    const x = 20 + i * 155, g = svg("g", { class: "node" });
-    const wire = svg("line", { class: "wire", x1: 320, y1: 54, x2: x + 67, y2: 120 });
-    const fill = svg("rect", { class: "fill", x: x + 12, y: 190, width: 0, height: 8, rx: 4 });
-    const dot = svg("circle", { class: "dot ok", cx: x + 118, cy: 138, r: 5 });
-    const state = svg("text", { class: "dim", x: x + 12, y: 162 }), wait = svg("text", { class: "dim", x: x + 12, y: 184 });
-    const badge = svg("text", { class: "badge", x: x + 67, y: 238, "text-anchor": "middle" });
-    g.append(svg("rect", { class: "box", x, y: 120, width: 134, height: 92 }), svg("text", { class: "name", x: x + 12, y: 142, "font-weight": 700 }, n),
-      dot, state, wait, svg("rect", { class: "track", x: x + 12, y: 190, width: 110, height: 8, rx: 4 }), fill, badge);
-    map.append(wire, g);
-    parts[n] = { g, wire, fill, dot, state, wait, badge };
-  });
-  let n5 = null;
-  if (sb) {                         // the fifth node: its label comes from the tick's standby field and the standby lines
-    const x = 640, g = svg("g", { class: "node standby" }), wire = svg("line", { class: "wire out", x1: 320, y1: 54, x2: x + 67, y2: 120 });
-    const state = svg("text", { class: "dim", x: x + 12, y: 162 }), sub = svg("text", { class: "dim", x: x + 12, y: 184 });
-    g.append(svg("rect", { class: "box", x, y: 120, width: 134, height: 92 }), svg("text", { class: "name", x: x + 12, y: 142, "font-weight": 700 }, "n5 standby"),
-      state, sub, svg("text", { class: "dim", x: x + 12, y: 204 }, "warm-up " + sbs.warmup.toFixed(1) + " s (stand-in)"));
-    map.append(wire, g);
-    n5 = { g, wire, state, sub };
-  }
-
-  // chart: one bar per quarter second, green = answered correctly, red = failed
-  const H = 80, bw = W / ticks.length, top = Math.max(...ticks.map(t => t.done), 1);
-  const chart = svg("svg", { viewBox: "0 0 " + W + " " + (H + 16), role: "img", "aria-label": "Requests per quarter second" });
-  ticks.forEach((t, i) => {
-    const hOk = H * t.ok / top, hNo = H * (t.done - t.ok) / top;
-    chart.append(svg("rect", { class: "bar ok", x: i * bw, y: H - hOk, width: Math.max(bw - 1, 1), height: hOk }),
-      svg("rect", { class: "bar no", x: i * bw, y: H - hOk - hNo, width: Math.max(bw - 1, 1), height: hNo }));
-  });
-  const fi = fault ? ticks.findIndex(t => t.t >= fault.t) : -1;
-  if (fi >= 0) chart.append(svg("line", { class: "mark", x1: fi * bw, x2: fi * bw, y1: 0, y2: H }), svg("text", { class: "dim", x: fi * bw + 4, y: 10 }, "fault injected"));
-  for (const f of faults.slice(1)) {  // later faults (slow, then dead or cleared) get their own mark
-    const k = ticks.findIndex(t => t.t >= f.t);
-    if (k >= 0) chart.append(svg("line", { class: "mark", x1: k * bw, x2: k * bw, y1: 0, y2: H }), svg("text", { class: "dim", x: k * bw + 4, y: 22 }, "then " + f.fault));
-  }
-  const head = svg("line", { class: "head", y1: 0, y2: H });
-  chart.append(head, svg("text", { class: "dim", x: 0, y: H + 13 }, "requests finished each quarter second: green answered correctly, red failed"));
-
-  const play = el("div", "play"), btn = el("button", null, "Play"), range = el("input"), clock = el("span");
-  range.type = "range"; range.min = 0; range.max = ticks.length - 1 + (sb ? 1 : 0); range.value = 0;
-  play.append(btn, range, clock);
-  body.append(meta, stats, map);
-  if (sb) body.append(el("p", "standin", "n5 is the standby node (" + sb + "): warm-up " + sbs.warmup.toFixed(1) +
-    " s is a stand-in for real start-up cost. While warming, its health check and work requests fail."));
-  body.append(chart, play);
-
-  function frame(i) {
-    const fin = sb && i === ticks.length, t = ticks[fin ? i - 1 : i];   // fin: after the last tick, up to scenario_end
-    let ok = 0, done = 0;
-    for (let j = 0; j <= Math.min(i, ticks.length - 1); j++) if (fault && ticks[j].t >= fault.t) { ok += ticks[j].ok; done += ticks[j].done; }
-    sA.textContent = pct(ok, done); sN.textContent = t.in_service.length + " of " + s.nodes.length;
-    const cur = faults.filter(f => f.t <= t.t).pop();   // the latest fault already injected at this tick
-    if (n5) {
-      const k = fin ? sbs.final : sbs.at[i];
-      n5.state.textContent = k.label; n5.sub.textContent = k.label === "serving" ? "in rotation" : k.label === "warming" ? "check fails" : "";
-      n5.g.setAttribute("class", "node standby" + (k.label === "serving" ? "" : " out"));
-      n5.wire.setAttribute("class", "wire" + (k.label === "serving" ? "" : " out"));
-      sS.textContent = k.counter.toFixed(1) + " s";
-      sN.textContent = t.in_service.length + " of " + s.nodes.length + " core nodes in service · standby " + k.label;
-    }
-    for (const n of s.nodes) {
-      const p = parts[n], inn = t.in_service.includes(n), w = t.waiting[n] || 0, hit = cur && cur.nodes.includes(n);
-      p.g.setAttribute("class", "node" + (inn ? "" : " out")); p.wire.setAttribute("class", "wire" + (inn ? "" : " out"));
-      p.dot.setAttribute("class", "dot " + (t.health[n] ? "ok" : "no"));
-      p.state.textContent = inn ? "in service" : "removed";
-      p.wait.textContent = "check " + (t.health[n] ? "passes" : "fails") + " · line " + w;
-      p.fill.setAttribute("width", Math.min(w, 40) / 40 * 110); p.fill.setAttribute("class", "fill" + (w >= 30 ? " hot" : ""));
-      p.badge.textContent = hit ? { dead: "really dead", slow: "slow", none: "recovered" }[cur.fault] || "healthy, check is wrong" : "";
-      p.badge.setAttribute("class", "badge " + ((cur || fault || {}).fault === "dead" ? "dead" : "fault"));
-    }
-    head.setAttribute("x1", ((fin ? i - 1 : i) + 0.5) * bw); head.setAttribute("x2", ((fin ? i - 1 : i) + 0.5) * bw);
-    clock.textContent = !fin ? "t = " + t.t.toFixed(2) + " s of " + ticks[ticks.length - 1].t.toFixed(2) + " s"
-      : sbs.final.stopT !== null ? "t = " + sbs.final.stopT.toFixed(2) + " s · standby_stop line, end of run" : "end of run (scenario_end)";
-    range.value = i;
-  }
-  range.oninput = () => { clearInterval(timer); btn.textContent = "Play"; frame(+range.value); };
-  btn.onclick = () => {
-    if (btn.textContent === "Pause") { clearInterval(timer); btn.textContent = "Play"; return; }
-    if (+range.value >= +range.max) range.value = 0;
-    btn.textContent = "Pause";
-    timer = setInterval(() => {       // about three times faster than recorded
-      const i = +range.value + 1;
-      if (i > +range.max) { clearInterval(timer); btn.textContent = "Play"; return; }
-      frame(i);
-    }, 80);
-  };
-  frame(fi >= 0 ? fi : 0);
-}
-
 // Per tick of one scenario: the standby label and the node-seconds counter, from the lines before it in file order.
 function standbyTrack(log, sid) {
   const at = [], lines = mine(log, sid), started = lines.find(r => r.kind === "standby_start");
@@ -307,28 +179,6 @@ function compare(sweepRuns) {
     }
     card.append(sec);
   }
-}
-
-// ---------------------------------------------------------------- orders: one service, before and after
-function serviceStage(stage, log) {
-  const open = one(log, "incident_open"), gates = all(log, "gate"), after = one(log, "service_state"), probes = all(log, "check").filter(c => c.detail && c.detail.orders != null);
-  stage.append(el("h2", null, "Service under test"));
-  const grid = el("div", "svc");
-  const card = (label, status, body) => {
-    const d = el("div");
-    d.append(el("span", null, label), el("b", status === 200 ? "good" : "bad", "HTTP " + status), el("code", null, JSON.stringify(body)));
-    grid.append(d);
-  };
-  card("Before the fault", open.observed.before.status, open.observed.before.body);
-  card("After the fault \"" + open.fault + "\"", open.observed.after.status, open.observed.after.body);
-  if (probes.length) card("What the verifier saw from outside", probes[0].detail.orders, probes[0].detail.body);
-  if (after) card("After the change was restored", after.status, after.body);
-  const g = el("div");
-  g.append(el("span", null, "Gate decisions on the agent's tool calls"),
-    el("b", null, gates.filter(x => x.decision === "allow").length + " allowed · " + gates.filter(x => x.decision === "deny").length + " refused"),
-    el("code", null, "writable: " + open.writable.join(", ")));
-  grid.append(g);
-  stage.append(grid);
 }
 
 // ---------------------------------------------------------------- timeline

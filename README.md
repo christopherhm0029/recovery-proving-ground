@@ -29,7 +29,7 @@ a FAIL hands the incident to a person (ESCALATED).**
 | `.kiro/` | Kiro hooks and steering, and the spec this feature was built from |
 | `tests/` | Unit tests and seeded property tests, standard library only |
 | `evidence/` | Recorded real runs |
-| `docs/` | The incident report viewer: a split hero (what the agent reports, what the verifier catches), a three-case walkthrough, 20 recorded runs as four stages each, the strategy comparison, and a table of the Kiro features used |
+| `docs/` | The viewer, in two parts. A control room: three scenarios and all 20 recorded runs (plus the 24 sweep runs) on a topology canvas with a five-step stepper and an inspector of checks, gate decisions and the HANDOFF block. Below it, a deep dive: the pool as a local loopback topology labelled with the AWS role each piece models (nothing ran on AWS), a requests-per-second chart with playback, the orders and limits panels, the strategy comparison and the event timeline |
 
 ## Run it
 

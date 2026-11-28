@@ -130,15 +130,15 @@
   }
 
   function deep(run) {
-    const log = run.log, stage = $("stage"), svc = (one(log, "incident_open") || {}).observed;
+    const log = run.log, stage = $("stage"), open = one(log, "incident_open") || {}, svc = open.observed;
     stage.replaceChildren();
-    const kind = one(log, "scenario_start") ? "pool" : svc && svc.before ? "service" : "";
+    const kind = one(log, "scenario_start") ? "pool" : svc && svc.before ? "service" : open.app === "limits" ? "limits" : "";
     stage.hidden = !kind;
-    if (kind === "pool") poolStage(stage, log); else if (kind === "service") serviceStage(stage, log);
+    if (kind === "pool") poolStage(stage, log); else if (kind === "service") serviceStage(stage, log); else if (kind === "limits") limitsStage(stage, log);
     $("compare").hidden = !(kind === "pool");
     timeline(log);
     $("deep-sub").textContent = kind === "pool" ? "every quarter second of the recorded run, played back from its tick lines"
-      : kind === "service" ? "what the service answered before, during and after" : "this application has no process: the checks above are the whole story";
+      : kind === "service" ? "what the service answered before, during and after" : "this application has no process: the policy file is judged against the locked rule";
     $("foot").textContent = "Evidence file evidence/" + (run.sweep ? run.sweep.file : run.file) + " · " + run.lines + " lines · sha256 " + run.sha256;
   }
 
