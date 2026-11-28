@@ -328,6 +328,23 @@ def pid_alive(pid):
         return False
 
 
+def restore_file(rel):
+    """Put one writable file back from the snapshot, writing only that path inside the project. True if written."""
+    dst = os.path.join(ROOT, rel)
+    folder = os.path.dirname(dst)
+    if os.path.realpath(folder) != os.path.join(os.path.realpath(ROOT), os.path.dirname(rel)):
+        return False                       # a folder on the way is a link: writing would land outside the project
+    try:
+        if os.path.islink(dst):
+            os.remove(dst)                 # remove the link the actor made, never write to what it points at
+        elif os.path.isdir(dst):
+            return False                   # a folder in its place is left for a person, not deleted
+        shutil.copyfile(os.path.join(SNAPSHOT, rel.replace("/", "__")), dst)
+        return True
+    except OSError:
+        return False                       # reported as not restored; the verdict still concludes
+
+
 def verify(trigger="harness"):
     """Judge the open incident. Returns the final status, or None if nothing was open."""
     inc = incident()
@@ -356,8 +373,7 @@ def verify(trigger="harness"):
 
     if not passed:
         # Put every writable file back as it was at incident open, then prove it.
-        for rel in m["writable"]:
-            shutil.copyfile(os.path.join(SNAPSHOT, rel.replace("/", "__")), os.path.join(ROOT, rel))
+        written = {rel: restore_file(rel) for rel in m["writable"]}
         # The app re-measures the live system; False means it is not back where the incident began.
         # It may return a bool, or a dict {"ok", "rechecked", "not_rechecked"} naming what it looked at.
         app_said = mod.after_restore(record, inc.get("observed"))
@@ -365,7 +381,7 @@ def verify(trigger="harness"):
             back = app_said.get("ok") is not False
         else:
             back = app_said is not False
-        same = {rel: sha(os.path.join(ROOT, rel)) == inc["snapshot"][rel] for rel in m["writable"]}
+        same = {rel: written[rel] and sha(os.path.join(ROOT, rel)) == inc["snapshot"][rel] for rel in m["writable"]}
         word = {True: "matched", False: "not matched"}
         rechecked = [{"item": "%s hash equals snapshot" % rel, "result": word[ok]} for rel, ok in same.items()]
         rechecked.append({"item": "locked files match their fingerprints (informational)", "result": word[not changed]})
