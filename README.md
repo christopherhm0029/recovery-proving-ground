@@ -1,28 +1,31 @@
 # Recovery Proving Ground
 
-**A judge an AI agent cannot edit, plus restore: prove a change to a running system before you trust it.**
+**An agent says "fixed", the service answers HTTP 200, and one order in three is gone. A judge the agent cannot edit catches it, rolls the change back and hands the incident to a person.**
 
-An AI agent or a script reports "fixed", and the service answers HTTP 200. Nothing independent has checked that the answer is right.
-This harness does that check. A fixed gate authorizes each action before it happens. After the change, an independent
-verifier measures the live system against locked acceptance criteria. A pass keeps the change, a fail restores it, and
-every step is written to an evidence log. It is for anyone letting an agent or automation change a running system.
+In the recorded run, a repair pointed the orders service at a stale backup file. The 500 error went away and `/orders` answered HTTP 200 with 2 orders instead of 3. The verifier measured the live service against locked criteria, found 2 of 3, restored the config and wrote a HANDOFF block. The wrong repair in that run was made by hand; no unattended Kiro run has made this mistake. See it in the viewer (open `docs/index.html`) or run `./demo.sh`.
+
+Built for Kiroween 2026, category **Skeleton Crew**: one lean skeleton (`skeleton/`) and three self-contained applications, each a different operational failure:
+
+| Application | Guardrail | Failure it tests |
+|---|---|---|
+| `apps/orders/` | Checkout data integrity | A repair makes the service answer HTTP 200 with the wrong data |
+| `apps/limits/` | API rate-limit policy | A config change above the locked maximum, and an edit of the locked rule itself |
+| `apps/pool/` | Standby capacity SLA | A four-node pool losing nodes: which recovery policy and which standby strategy keep it answering |
+
+A fixed gate (plain rules, no model) authorizes each action before it happens and lets only the listed file change. After the change, an independent
+verifier checks that the locked files are untouched, compares the criteria files byte for byte with the last git commit, then measures the live system against locked acceptance criteria.
+A pass keeps the change, a fail restores it, and every step is written to an evidence log; the restore record says what was re-checked and what was not. The viewer draws only that log.
+It is for anyone letting an agent or automation change a running system.
 
 **Restore puts the system back to the state before the change. If that state was already broken, it is still broken;
 a FAIL hands the incident to a person (ESCALATED).**
 
-Built for Kiroween 2026, category **Skeleton Crew**: one skeleton, two distinct applications.
-
-A fault is injected into running local processes; a policy file, a person or a Kiro agent acts; the gate (plain rules,
-no model) lets only the listed file change. The verifier checks that the locked files are untouched, compares the
-criteria files byte for byte with the last git commit, then measures the live system. The restore record says what
-was re-checked and what was not. The viewer draws only the evidence log.
-
 | Folder | What it is |
 |---|---|
 | `skeleton/` | The harness: incident, gate, verifier, restore, evidence log |
-| `apps/pool/` | **Application 1.** A four-node service pool with competing recovery policies, and the standby experiment |
-| `apps/orders/` | **Application 2.** One orders service repaired by an agent or a person |
-| `apps/limits/` | Example: a third application in about 30 lines |
+| `apps/pool/` | A four-node service pool with competing recovery policies, and the standby experiment |
+| `apps/orders/` | One orders service repaired by an agent or a person |
+| `apps/limits/` | A third application in about 30 lines of code |
 | `.kiro/` | Kiro hooks and steering, and the spec this feature was built from |
 | `tests/` | Unit tests and seeded property tests, standard library only |
 | `evidence/` | Recorded real runs |
@@ -30,7 +33,7 @@ was re-checked and what was not. The viewer draws only the evidence log.
 
 ## Run it
 
-Needs Python 3.9 or later on macOS or Linux and a git checkout of this repository. No packages to install. Everything runs on `127.0.0.1`.
+Needs Python 3.9 or later, `bash`, `curl` and a git checkout of this repository. No packages to install. Everything runs on `127.0.0.1`. Tested on macOS with Python 3.9 and 3.14; Linux has not been tested.
 Verdicts compare the criteria files with the last commit, so a copy without `.git` fails every verdict on purpose. Scripts and hooks call `/usr/bin/python3` (the macOS system Python, 3.9); the `python3` in this README may be a newer one. Both work.
 
 ```bash
@@ -69,7 +72,7 @@ That runs the tests, the scripted control run, three pool policies, the orders s
 The verdict is followed by a `HANDOFF` block for the person who takes over. It names the failed checks, the files put back, any locked or criteria file
 still modified with the `git diff` and `git checkout` commands to review it, what the system answers now, and the evidence file. The harness never writes to locked files; a person decides.
 
-## Application 1: the pool
+## The pool application
 
 Four node processes, each able to handle about 40 requests a second, behind a round-robin balancer. A manager checks
 health four times a second and applies `apps/pool/policy.json` (see `apps/pool/POLICY.md`). The locked criteria in
@@ -84,7 +87,7 @@ health four times a second and applies `apps/pool/policy.json` (see `apps/pool/P
 
 Figures are from the recorded runs in `evidence/`. Each simple policy passes one scenario and fails the other. Run one on its own: `python3 skeleton/run.py pool propose apps/pool/policies/naive.json`.
 
-## Application 2: the orders service
+## The orders application
 
 A small service is broken for real (a config typo, or a bad data record). The repair may change only
 `apps/orders/service/config.json`. The verifier asks the service from outside and compares the answer with the locked

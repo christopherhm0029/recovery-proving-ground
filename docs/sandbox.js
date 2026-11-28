@@ -65,7 +65,7 @@
       c.build(logs, c.runs[0]).forEach((s, i) => {
         const li = mk("li", s.cls); li.style.setProperty("--i", i);
         li.append(mk("b", "who", s.who), mk("span", null, s.text));
-        if (s.pre) li.append(mk("pre", "handoff", s.pre));
+        if (s.pre) li.append(mk("p", "dim", window.HANDOFF_NOTE), mk("pre", "handoff", s.pre));
         ol.append(li);
       });
       out.append(ol);

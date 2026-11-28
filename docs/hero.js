@@ -41,7 +41,7 @@
     add(true, "Human HANDOFF block generated (open it below)");
     box.append(ul);
     const det = mk("details"), pre = mk("pre", "handoff", window.handoffLines(f.checks, f.rs, "evidence/" + RUN).join("\n"));
-    det.append(mk("summary", null, "the HANDOFF block"), pre);
+    det.append(mk("summary", null, "the HANDOFF block"), mk("p", "dim", window.HANDOFF_NOTE), pre);
     const a = mk("a", "go", "Open the full recorded run ↓");
     a.href = "#" + RUN;
     a.onclick = e => {

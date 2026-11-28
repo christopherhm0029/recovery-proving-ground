@@ -12,6 +12,7 @@ This file applies to DEVELOPING this product. `.kiro/steering/rules-of-engagemen
 | `skeleton/` | Shared harness: incident, gate, verifier, restore, evidence log, site builder. No application-specific logic. |
 | `apps/pool/` | Application 1: four-node pool with recovery policies (`pool.py`, `node.py`, `app.py`, `policy.json`, `policies/`, `examples/`, `requirements.json`, `POLICY.md`). |
 | `apps/orders/` | Application 2: one orders service repaired by an agent (`app.py`, `service/`, `data/`, `expected.json`, `svc.sh`). |
+| `apps/limits/` | Application 3, added after this spec: a rate-limit file judged by a locked rule (`app.py`, `limits.json`, `rule.json`). Nothing in `skeleton/` changed for it. |
 | `evidence/` | Recorded real runs. Never hand-edited. |
 | `docs/` | The viewer (`index.html`, `viewer.js`, `viewer.css`) and its data in `docs/data/`. |
 | `tests/` | Unit and property tests (`tests/test_harness.py` today). |
@@ -28,5 +29,5 @@ This file applies to DEVELOPING this product. `.kiro/steering/rules-of-engagemen
 
 ## Rules
 
-- Exactly two applications, `apps/pool/` and `apps/orders/`, both running on the one `skeleton/`. No second copy of `skeleton/`.
+- The applications (`apps/pool/`, `apps/orders/` and the later `apps/limits/`) all run on the one `skeleton/`. No second copy of `skeleton/`.
 - No pool or standby logic in `skeleton/`. Pool-specific logic lives in `apps/pool/`.

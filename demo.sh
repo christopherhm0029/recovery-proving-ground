@@ -25,4 +25,4 @@ bash apps/orders/svc.sh stop
 echo "== 5/6 viewer data equals evidence";        $PY skeleton/build_site.py --check
 echo "== 6/6 pool logs recompute (cost, availability)"; (cd apps/pool && $PY pool_log_check.py)
 echo
-echo "Open the viewer:  $PY -m http.server 8790 --directory docs   then http://localhost:8790"
+echo "Open the viewer: open docs/index.html in a browser (no server needed)"

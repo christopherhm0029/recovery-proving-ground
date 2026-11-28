@@ -7,7 +7,7 @@ This file applies to DEVELOPING this product. `.kiro/steering/rules-of-engagemen
 
 ## What it is
 
-An extension of the Recovery Proving Ground (one harness in `skeleton/`, two applications in `apps/pool/` and `apps/orders/`). It tests, against real injected failure on local processes, whether a recovery approach can:
+An extension of the Recovery Proving Ground (one harness in `skeleton/`, applications in `apps/pool/` and `apps/orders/`, and a small third, `apps/limits/`, added later). It tests, against real injected failure on local processes, whether a recovery approach can:
 
 1. anticipate disruption from a leading signal,
 2. contain a cascading failure,

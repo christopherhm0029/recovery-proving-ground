@@ -7,6 +7,7 @@
   const first = (log, kind) => log.find(r => r.kind === kind);
   const every = (log, kind) => log.filter(r => r.kind === kind);
   const cut = (t, n) => { t = String(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+  const HANDOFF_NOTE = "“Why” names each check that failed: a check called “… matches the expected answer” failed to match.";
   const CAL = "calibrated SLA & cost scenarios (C & D), not held-out";   // how scenarios C and D are described everywhere
   const FRAMING = {   // what each application stands for; labels, not data
     orders: "Checkout data integrity: the orders service must return the real order data",
@@ -129,7 +130,7 @@
     const files = Object.entries(rs.files || {});
     c.append(line(null, "Restored: " + files.map(([f, ok]) => f + (ok ? " ✓" : " ✗")).join(", ") + " · restoration " + (rs.verified ? "verified" : "NOT verified")));
     c.append(line("dim", "Service back as at incident open: " + (rs.system_as_at_incident_open ? "yes" : "no")));
-    c.append(mk("pre", "handoff", handoffLines(every(log, "check"), rs, "evidence/" + run.file).join("\n")));
+    c.append(line("dim", HANDOFF_NOTE), mk("pre", "handoff", handoffLines(every(log, "check"), rs, "evidence/" + run.file).join("\n")));
     return c;
   }
 
@@ -143,7 +144,7 @@
     const m = measure(log, head.scenario), v = card(3, "Independent verification");
     v.append(line("dim", "None by design: the sweep_run line has verdict " + head.verdict + " and incident " + head.incident + "."),
       line(null, "Measured, recomputed in this page from the tick lines:"));
-    const ul = mk("ul", "checks");
+    const ul = mk("ul", "checks meas");   // plain bullets: a measurement is not a check that passed
     for (const [k, label] of [["availability", "answered correctly during the fault, %"], ["below_four", "seconds with fewer than four nodes serving"],
       ["first_serving", "seconds from the fault to the standby serving"], ["node_seconds", "standby node-seconds"]]) {
       const li = mk("li"); li.append(document.createTextNode(label), mk("span", "dim", fmt(m[k]))); ul.append(li);
@@ -167,5 +168,6 @@
   window.verdictPass = verdictPass;
   window.passCount = passCount;
   window.CAL = CAL;
+  window.HANDOFF_NOTE = HANDOFF_NOTE;
   window.handoffLines = handoffLines;
 })();
