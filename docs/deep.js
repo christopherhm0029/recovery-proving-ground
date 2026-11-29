@@ -63,25 +63,56 @@
     });
   }
 
+  // Playback pace per tick. The manager's nominal tick is 0.25 s, so 1x replays it at the recorded pace.
+  const SPEEDS = [[0.25, "0.25×", "slow, for study: 1 s per tick"], [0.5, "0.5×", "default: 0.5 s per tick"], [1, "1×", "real time: 0.25 s per tick, the manager's nominal tick"]];
+  let speed = 0.5;   // kept across scenarios and runs
+
+  // What happened between one tick and the next, from the event lines in file order (the causal order).
+  function say(r) {
+    const who = (r.nodes || []).join(", ");
+    switch (r.kind) {
+      case "fault": return r.fault === "none" ? who + " recovers" : "fault " + r.fault + " on " + who;
+      case "remove": return r.node + " deregistered";
+      case "readmit": return r.node + " back in rotation";
+      case "standby_signal": return "leading signal";
+      case "standby_start": return r.ok === false ? "n5 failed to start" : "n5 started, warming";
+      case "standby_join": return "n5 joined the rotation";
+      case "standby_stop": return "n5 stopped (" + r.reason + ")";
+      default: return null;
+    }
+  }
+  function eventsPerTick(lines, n) {   // index k: lines after tick k-1 and up to tick k; index n: after the last tick
+    const out = Array.from({ length: n + 1 }, () => []);
+    let k = 0;
+    for (const r of lines) {
+      if (r.kind === "tick") { k += 1; continue; }
+      const txt = say(r);
+      if (txt) out[Math.min(Math.max(k, 0), n)].push(txt);
+    }
+    return out;
+  }
+
   function scenario(body, log, s) {
     clearInterval(timer);
     if (observer) { observer.disconnect(); observer = null; }
-    const sid = s.scenario, ticks = log.filter(r => r.kind === "tick" && r.scenario === sid);
+    const sid = s.scenario, lines = mine(log, sid), ticks = lines.filter(r => r.kind === "tick");
     const planned = (s.baseline_s || 0) + (s.fault_s || 0), lastT = ticks.length ? ticks[ticks.length - 1].t : 0;
-    const fault = log.find(r => r.kind === "fault" && r.scenario === sid), end = log.find(r => r.kind === "scenario_end" && r.scenario === sid);
-    const faults = log.filter(r => r.kind === "fault" && r.scenario === sid), sb = s.policy && s.policy.standby, sbs = sb ? standbyTrack(log, sid) : null;
+    const fault = lines.find(r => r.kind === "fault"), end = lines.find(r => r.kind === "scenario_end");
+    const faults = lines.filter(r => r.kind === "fault"), sb = s.policy && s.policy.standby, sbs = sb ? standbyTrack(log, sid) : null;
+    // shift[k]: what was written after tick k-1 and up to tick k, shown on arriving at tick k (the tick that shows its effect)
+    const shift = eventsPerTick(lines, ticks.length);
     body.replaceChildren();
     const ban = mk("div", "awsban");
     ban.append(mk("span", "banlabel", "Local loopback topology · mapped to AWS production primitives"),
-      mk("span", "bannote", "Every process ran on 127.0.0.1 (ports 8811–8815) on one machine. The AWS names show the production role each piece models; nothing here ran on AWS, and the zone split is a placement this does not test."));
+      mk("span", "bannote", "Ran on 127.0.0.1 (ports 8811–8815), one machine · AWS names show the role each piece models · nothing ran on AWS · the zone split is not tested"));
     const meta = mk("p", "meta", "Policy under test: ");
-    meta.append(mk("code", null, JSON.stringify(s.policy)), document.createTextNode(" · load " + s.load_pct + "% of the pool (" + s.requests_per_second +
-      " requests/s, generated) · fault: " + s.fault + " on " + s.faulty_nodes.join(", ")));
+    meta.append(mk("code", null, JSON.stringify(s.policy)), document.createTextNode(" · load " + s.load_pct + "% (" + s.requests_per_second +
+      " req/s, generated) · fault " + s.fault + " on " + s.faulty_nodes.join(", ")));
     body.append(ban, meta);
     if (planned && lastT > planned + 5) body.append(mk("p", "standin", "Clock jump: this scenario's last tick is at t = " + lastT.toFixed(1) + " s, but it was planned for " + planned +
       " s (the machine slept during it). Times and standby node-seconds in this scenario are not a clean measurement; the answered-correctly figures are still the recorded ones."));
     const stats = mk("div", "stats"), sA = tile(stats, "Answered correctly since the fault"), sN = tile(stats, sb ? "Core nodes in service · standby" : "Nodes in service");
-    tile(stats, "Recorded for the fault window").textContent = end.ok_pct_during_fault + "%";
+    tile(stats, "Recorded, whole fault window").textContent = end.ok_pct_during_fault + "%";
     const sS = sb ? tile(stats, "Standby node-seconds so far") : null;
     if (sb) tile(stats, "Standby node-seconds, whole run").textContent = nodeSeconds(log, sid).toFixed(2) + " s";
     body.append(stats);
@@ -99,51 +130,73 @@
     ingress.append(alb);
     const zones = mk("div", "zones"), az1 = group("g-az", null, "Primary zone · active pool (models AZ-1)");
     const asg = group("g-asg", null, "Auto Scaling group · EC2 / ECS workers " + s.nodes[0] + "–" + s.nodes[s.nodes.length - 1]), workers = mk("div", "workers");
+    const card = (g, name, sub) => {   // one compute card: glyph, name and status pill; a state row; a third row
+      const c = mk("div", "wcard"), head = mk("div", "whead"), nm = mk("span", "wname"), pill = mk("span", "wpill");
+      nm.append(mk("b", null, name), mk("span", "wsub", sub));
+      head.append(glyph(g), nm, pill);
+      const row = mk("div", "wrow"), rot = mk("span", "wrot");
+      c.append(head, row);
+      return { c, pill, row, rot };
+    };
     const parts = {};
     for (const n of s.nodes) {
-      const c = mk("div", "wcard"), pill = mk("span", "wpill"), dot = mk("span", "hdot"), hc = mk("span", "htxt"), qf = mk("span", "qfill"), qn = mk("span", "qnum"), rot = mk("span", "wrot");
-      const head = mk("div", "whead"), name = mk("span", "wname");
-      name.append(mk("b", null, n), mk("span", "wsub", "EC2 / ECS task"));
-      head.append(glyph("compute"), name);
-      const hrow = mk("div", "wrow"); hrow.append(dot, hc);
-      const q = mk("div", "wq"), track = mk("span", "qtrack"); track.append(qf); q.append(mk("span", "qlab", "line"), track, qn);
-      c.append(head, pill, hrow, q, rot);
-      workers.append(c);
-      parts[n] = { c, pill, dot, hc, qf, qn, rot };
+      const k = card("compute", n, "EC2 / ECS task"), dot = mk("span", "hdot"), hc = mk("span", "htxt"), qf = mk("span", "qfill"), qn = mk("span", "qnum");
+      k.row.append(dot, hc, k.rot);
+      const q = mk("div", "wq"), track = mk("span", "qtrack");
+      track.append(qf); q.append(mk("span", "qlab", "line"), track, qn);
+      k.c.append(q);
+      workers.append(k.c);
+      parts[n] = Object.assign(k, { dot, hc, qf, qn });
     }
     asg.append(workers); az1.append(asg);
     const az2 = group("g-az", null, "Standby zone (models AZ-2)"), warm = group("g-warm", null, "Warm standby · " + (sb && sb !== "none" ? sb : "none"));
-    const n5 = { c: mk("div", "wcard standby"), pill: mk("span", "wpill"), sub: mk("span", "htxt"), cost: mk("span", "wcost"), rot: mk("span", "wrot") };
-    const h5 = mk("div", "whead"), nm5 = mk("span", "wname");
-    nm5.append(mk("b", null, "n5"), mk("span", "wsub", "warm standby instance"));
-    h5.append(glyph("standby"), nm5);
-    const r5 = mk("div", "wrow"); r5.append(n5.sub);
-    n5.c.append(h5, n5.pill, r5, mk("span", "wwarm", sbs ? "warm-up " + sbs.warmup.toFixed(1) + " s (stand-in)" : "standby: none in this policy"), n5.cost, n5.rot);
+    const n5 = card("standby", "n5", "warm standby instance");
+    n5.sub = mk("span", "htxt"); n5.cost = mk("span", "wcost");
+    n5.row.append(n5.sub, n5.rot);
+    const foot = mk("div", "wfoot");
+    foot.append(mk("span", "wwarm", sbs ? "warm-up " + sbs.warmup.toFixed(1) + " s (stand-in)" : "standby: none in this policy"), n5.cost);
+    n5.c.classList.add("standby"); n5.c.append(foot);
     warm.append(n5.c); az2.append(warm);
     zones.append(az1, az2);
     vpc.append(vtab, ingress, zones);
     aws.append(wires, traffic, vpc);
     body.append(aws);
+
+    // chart, then the transport bar: prev / play / next, the scrubber, speed pills, and the playhead badge
+    const stop = () => { clearInterval(timer); timer = null; playB.textContent = "▶"; playB.setAttribute("aria-label", "Play"); playB.classList.remove("on"); };
+    const tele = telemetry(ticks, faults, i => { stop(); frame(i); });
+    body.append(tele.root);
+    const play = mk("div", "play"), ctrls = mk("div", "pctrl"), prevB = mk("button", "pstep", "◀ Prev"), playB = mk("button", "pbtn", "▶"), nextB = mk("button", "pstep", "Next ▶");
+    const range = mk("input"), speeds = mk("div", "pspeed"), badge = mk("div", "pbadge");
+    for (const b of [prevB, playB, nextB]) b.type = "button";
+    prevB.setAttribute("aria-label", "Previous tick"); nextB.setAttribute("aria-label", "Next tick"); playB.setAttribute("aria-label", "Play");
+    range.type = "range"; range.min = 0; range.max = ticks.length - 1 + (sb ? 1 : 0); range.value = 0;
+    range.setAttribute("aria-label", "Position in the recorded run; arrow keys step one tick");
+    speeds.setAttribute("role", "group"); speeds.setAttribute("aria-label", "Playback speed");
+    for (const [v, label, title] of SPEEDS) {
+      const b = mk("button", "pill-s", label);
+      b.type = "button"; b.title = title; b.dataset.speed = v; b.setAttribute("aria-pressed", String(v === speed));
+      b.onclick = () => { speed = v; for (const x of speeds.children) x.setAttribute("aria-pressed", String(+x.dataset.speed === speed)); if (timer) start(); };
+      speeds.append(b);
+    }
+    const bT = mk("b", "bt"), bR = mk("span", "br"), bE = mk("span", "be");
+    badge.append(bT, bR, bE);
+    badge.setAttribute("aria-live", "polite");
+    ctrls.append(prevB, playB, nextB);
+    play.append(ctrls, range, speeds, badge);
+    body.append(play);
     if (sb) body.append(mk("p", "fnote", "n5 is the standby node (" + sb + "): its " + (sbs ? sbs.warmup.toFixed(1) : "3.0") + " s warm-up is a stand-in for real start-up cost. While warming, its health check and work requests fail."));
 
-    // chart, then scrubber
-    const tele = telemetry(ticks, faults, i => { clearInterval(timer); btn.textContent = "▶"; btn.setAttribute("aria-label", "Play"); frame(i); });
-    body.append(tele.root);
-    const play = mk("div", "play"), btn = mk("button", "pbtn", "▶"), range = mk("input"), clock = mk("span", "pclock");
-    btn.type = "button"; btn.setAttribute("aria-label", "Play");
-    range.type = "range"; range.min = 0; range.max = ticks.length - 1 + (sb ? 1 : 0); range.value = 0; range.setAttribute("aria-label", "Position in the recorded run");
-    play.append(btn, range, clock);
-    body.append(play);
-
-    let live = [];
+    let live = [], tWire = null;
     function connectors() {   // orthogonal wires measured from the laid-out cards; hidden when the cards wrap
-      wires.replaceChildren(); live = [];
+      wires.replaceChildren(); live = []; tWire = null;
       if (getComputedStyle(wires).display === "none") { frame(+range.value); return; }   // narrow screen: no wires, but the frame still draws
       const b = aws.getBoundingClientRect(), r = e => { const x = e.getBoundingClientRect(); return { l: x.left - b.left, r: x.right - b.left, t: x.top - b.top, b: x.bottom - b.top }; };
       wires.setAttribute("viewBox", "0 0 " + b.width + " " + b.height); wires.setAttribute("width", b.width); wires.setAttribute("height", b.height);
       const A = r(alb), T = r(traffic), ax = (A.l + A.r) / 2, cards = s.nodes.map(n => parts[n].c).concat(n5.c), tops = cards.map(c => r(c).t);
-      const busY = Math.min(...tops) - 12;
-      wires.append(sv("path", { d: "M" + ((T.l + T.r) / 2) + "," + T.b + " V" + A.t, class: "cw in" }));
+      const busY = Math.min(...tops) - 10, tx = (T.l + T.r) / 2;
+      tWire = sv("path", { d: tx > A.r ? "M" + tx + "," + T.b + " V" + (A.t + A.b) / 2 + " H" + A.r : "M" + tx + "," + T.b + " V" + A.t, class: "cw in" });
+      wires.append(tWire);
       live = cards.map(c => {
         const R = r(c), cx = (R.l + R.r) / 2, p = sv("path", { d: "M" + ax + "," + A.b + " V" + busY + " H" + cx + " V" + R.t, class: "cw" });
         wires.append(p);
@@ -153,51 +206,68 @@
     }
 
     function frame(i) {
-      const fin = sb && i === ticks.length, t = ticks[fin ? i - 1 : i];   // fin: after the last tick, up to scenario_end
+      i = Math.max(0, Math.min(+range.max, i));
+      const fin = sb && i === ticks.length, ti = fin ? i - 1 : i, t = ticks[ti];   // fin: after the last tick, up to scenario_end
       if (!t) return;
       let ok = 0, done = 0;
-      for (let j = 0; j <= Math.min(i, ticks.length - 1); j++) if (fault && ticks[j].t >= fault.t) { ok += ticks[j].ok; done += ticks[j].done; }
+      for (let j = 0; j <= ti; j++) if (fault && ticks[j].t >= fault.t) { ok += ticks[j].ok; done += ticks[j].done; }
       sA.textContent = pct(ok, done); sN.textContent = t.in_service.length + " of " + s.nodes.length;
-      const cur = faults.filter(f => f.t <= t.t).pop();   // the latest fault already injected at this tick
+      const cur = faults.filter(f => f.t <= t.t).pop(), prevT = ticks[ti - 1];   // the latest fault already injected at this tick
       let serving = t.in_service.length;
+      const flips = [];
       s.nodes.forEach((n, k) => {
         const p = parts[n], inn = t.in_service.includes(n), w = t.waiting[n] || 0, hit = cur && cur.nodes.includes(n), up = t.health[n];
         const st = hit && cur.fault === "dead" ? ["DEAD", "bad"] : hit && cur.fault === "slow" ? ["SLOW", "warn"] : hit && cur.fault === "none" ? ["RECOVERED", "ok"]
           : hit ? ["CHECK WRONG", "warn"] : up ? ["HEALTHY", "ok"] : ["UNHEALTHY", "bad"];
         p.pill.textContent = st[0]; p.pill.className = "wpill s-" + st[1];
         p.pill.title = st[0] === "CHECK WRONG" ? "The node answers work correctly; its health check reports it unhealthy" : "";
-        p.dot.className = "hdot " + (up ? "ok" : "bad"); p.hc.textContent = "health check " + (up ? "passes" : "fails");
-        p.qf.style.width = Math.min(w, 40) / 40 * 100 + "%"; p.qf.className = "qfill" + (w >= 30 ? " hot" : ""); p.qn.textContent = w + " / 40";
+        p.dot.className = "hdot " + (up ? "ok" : "bad"); p.hc.textContent = "check " + (up ? "passes" : "fails");
+        p.qf.style.width = Math.min(w, 40) / 40 * 100 + "%"; p.qf.className = "qfill" + (w >= 30 ? " hot" : ""); p.qn.textContent = w + "/40";
         p.rot.textContent = inn ? "in rotation" : "deregistered"; p.rot.className = "wrot " + (inn ? "on" : "off");
         p.c.className = "wcard" + (inn ? "" : " out") + (st[1] === "bad" ? " s-bad" : st[1] === "warn" ? " s-warn" : "");
         if (live[k]) live[k].setAttribute("class", "cw" + (inn ? " in" : ""));
+        if (!fin && prevT && prevT.health[n] !== up) flips.push(n + " check " + (up ? "passes" : "fails"));
       });
       const k5 = sbs ? (fin ? sbs.final : sbs.at[i]) : null, lab = k5 ? k5.label : "not configured", on5 = lab === "serving";
       n5.pill.textContent = lab.toUpperCase(); n5.pill.className = "wpill s-" + (on5 ? "ok" : lab === "warming" ? "blue" : "na");
-      n5.sub.textContent = on5 ? "in rotation after its checks" : lab === "warming" ? "warming: checks fail by design" : lab === "stopped" ? "stopped" : sb && sb !== "none" ? "waiting for its trigger" : "never started";
-      n5.cost.textContent = k5 ? "node-seconds " + k5.counter.toFixed(1) + " s" : "";
+      n5.sub.textContent = on5 ? "checks passed" : lab === "warming" ? "checks fail while warming" : lab === "stopped" ? "stopped" : sb && sb !== "none" ? "waiting for its trigger" : "never started";
+      n5.cost.textContent = k5 ? k5.counter.toFixed(1) + " node-s" : "";
       n5.rot.textContent = on5 ? "in rotation" : "not in rotation"; n5.rot.className = "wrot " + (on5 ? "on" : "off");
       n5.c.className = "wcard standby" + (on5 ? "" : " out");
       if (live[s.nodes.length]) live[s.nodes.length].setAttribute("class", "cw" + (on5 ? " in sb" : ""));
       if (on5) serving += 1;
       if (sS) { sS.textContent = k5.counter.toFixed(1) + " s"; sN.textContent = t.in_service.length + " of " + s.nodes.length + " · standby " + lab; }
-      albStat.textContent = Math.round(t.done / tickDt(ticks, fin ? i - 1 : i)) + " req/s this tick · " + serving + " target" + (serving === 1 ? "" : "s") + " in rotation";
-      tele.setIndex(fin ? i - 1 : i);
-      clock.textContent = !fin ? "t = " + t.t.toFixed(2) + " s of " + ticks[ticks.length - 1].t.toFixed(2) + " s"
-        : sbs.final.stopT !== null ? "t = " + sbs.final.stopT.toFixed(2) + " s · standby_stop, end of run" : "end of run (scenario_end)";
+      const dt = tickDt(ticks, ti), okR = Math.round(t.ok / dt), noR = Math.round((t.done - t.ok) / dt);
+      albStat.textContent = Math.round(t.done / dt) + " req/s this tick · " + serving + " target" + (serving === 1 ? "" : "s") + " in rotation";
+      tele.setIndex(ti);
+      bT.textContent = !fin ? "t = " + t.t.toFixed(2) + " s · tick " + (ti + 1) + "/" + ticks.length
+        : sbs.final.stopT !== null ? "t = " + sbs.final.stopT.toFixed(2) + " s · end of run" : "end of run";
+      bR.replaceChildren(mk("span", "ok", "✓ " + okR + " req/s"), mk("span", "no", "✗ " + noR + " req/s"));
+      const ev = (fin ? shift[ticks.length] : shift[ti]).concat(flips);
+      bE.textContent = ev.length ? (ev.length > 3 ? ev.slice(0, 3).join(" · ") + " · +" + (ev.length - 3) + " more" : ev.join(" · ")) : "no change this tick";
+      bE.className = "be" + (ev.length ? " on" : "");
       range.value = i;
     }
-    range.oninput = () => { clearInterval(timer); btn.textContent = "▶"; btn.setAttribute("aria-label", "Play"); frame(+range.value); };
-    btn.onclick = () => {
-      if (btn.textContent === "❚❚") { clearInterval(timer); btn.textContent = "▶"; btn.setAttribute("aria-label", "Play"); return; }
+    function start() {
+      clearInterval(timer);
       if (+range.value >= +range.max) range.value = 0;
-      btn.textContent = "❚❚"; btn.setAttribute("aria-label", "Pause");
-      timer = setInterval(() => {       // about three times faster than recorded
+      playB.textContent = "❚❚"; playB.setAttribute("aria-label", "Pause"); playB.classList.add("on");
+      timer = setInterval(() => {
         const i = +range.value + 1;
-        if (i > +range.max) { clearInterval(timer); btn.textContent = "▶"; btn.setAttribute("aria-label", "Play"); return; }
+        if (i > +range.max) { stop(); return; }
         frame(i);
-      }, 80);
-    };
+      }, 250 / speed);
+    }
+    const stepBy = d => { stop(); frame(+range.value + d); };
+    range.oninput = () => { stop(); frame(+range.value); };
+    playB.onclick = () => (timer ? stop() : start());
+    prevB.onclick = () => stepBy(-1);
+    nextB.onclick = () => stepBy(1);
+    play.addEventListener("keydown", e => {   // arrow keys step one tick from any control in the bar (the scrubber steps natively)
+      if (e.target === range || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      stepBy(e.key === "ArrowLeft" ? -1 : 1);
+    });
     const fi = fault ? ticks.findIndex(t => t.t >= fault.t) : -1;
     range.value = fi >= 0 ? fi : 0;
     requestAnimationFrame(() => { connectors(); tele.redraw(); });
@@ -227,7 +297,7 @@
   // ---------------------------------------------------------------- observability chart: requests per second
   function telemetry(ticks, faults, onPick) {
     const root = mk("div", "tele"), head = mk("div", "thead"), title = mk("div", "ttl");
-    title.append(mk("span", "micro", "Observability · requests per second"), mk("span", "tsub", "requests finished per second, one bar per manager tick (about 0.25 s; a short tick that clears a backlog spikes); hover or click to inspect"));
+    title.append(mk("span", "micro", "Observability · requests per second"), mk("span", "tsub", "one bar per manager tick (≈0.25 s; a short tick that clears a backlog spikes) · hover or click a bar"));
     const legend = mk("div", "tlegend");
     legend.append(mk("span", "lg ok", "Answered correctly"), mk("span", "lg bad", "Failed requests"));
     head.append(title, legend);
@@ -238,7 +308,7 @@
     const okR = ticks.map((t, i) => t.ok / tickDt(ticks, i)), noR = ticks.map((t, i) => (t.done - t.ok) / tickDt(ticks, i));
     let svgEl = null, geo = null, cur = 0;
     function draw() {
-      const W = Math.max(280, wrap.clientWidth), n = ticks.length, L = 46, R = 12, B = 26, top = Math.max(...okR.map((v, i) => v + noR[i]), 1);
+      const W = Math.max(280, wrap.clientWidth), n = ticks.length, L = 42, R = 10, B = 20, top = Math.max(...okR.map((v, i) => v + noR[i]), 1);
       const step = niceStep(top), ymax = Math.ceil(top / step) * step;
       // fault callouts: one lane each unless they fit side by side
       const plotW = W - L - R, bw = plotW / Math.max(n, 1), lanes = [], font = "600 10.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
@@ -256,13 +326,13 @@
         if (lane < 0) { lane = lanes.length; lanes.push(0); }
         lanes[lane] = m.x + m.w; m.lane = lane;
       }
-      const T = 10 + lanes.length * 24 + 6, H = T + 150 + B, plotH = H - T - B, y = v => T + plotH - v / ymax * plotH;
+      const T = 6 + lanes.length * 22 + 4, H = T + 112 + B, plotH = H - T - B, y = v => T + plotH - v / ymax * plotH;
       geo = { L, bw, n, T, plotH };
       const s = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": "Requests per second, answered correctly and failed, for each tick" });
       for (let v = 0; v <= ymax + 1e-9; v += step) {
         s.append(sv("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }), sv("text", { class: "ytick", x: L - 8, y: y(v) + 3.5, "text-anchor": "end" }, String(Math.round(v))));
       }
-      s.append(sv("text", { class: "yunit", x: 4, y: T - 12 }, "req/s"));
+      s.append(sv("text", { class: "yunit", x: 9, y: T + plotH / 2, transform: "rotate(-90 9 " + (T + plotH / 2) + ")", "text-anchor": "middle" }, "req/s"));
       const band = sv("rect", { class: "hover", x: 0, y: T, width: bw, height: plotH, rx: 2 });
       s.append(band);
       ticks.forEach((t, i) => {
@@ -275,10 +345,10 @@
       const k = Math.max(2, Math.min(6, n, Math.floor(plotW / 78) + 1));   // time labels at least 78 px apart
       for (let j = 0; j < k; j++) {
         const i = k > 1 ? Math.round(j * (n - 1) / (k - 1)) : 0, x = L + (i + 0.5) * bw;
-        s.append(sv("text", { class: "xtick", x, y: H - 8, "text-anchor": j === 0 ? "start" : j === k - 1 ? "end" : "middle" }, ticks[i].t.toFixed(1) + " s"));
+        s.append(sv("text", { class: "xtick", x, y: H - 5, "text-anchor": j === 0 ? "start" : j === k - 1 ? "end" : "middle" }, ticks[i].t.toFixed(1) + " s"));
       }
       for (const m of marks) {
-        const ly = 10 + m.lane * 24;
+        const ly = 6 + m.lane * 22;
         s.append(sv("line", { class: "fmark", x1: m.cx, x2: m.cx, y1: ly + 18, y2: T + plotH }));
         s.append(sv("rect", { class: "fpill", x: m.x, y: ly, width: m.w, height: 18, rx: 9 }));
         s.append(sv("text", { class: "ftext", x: m.x + m.w / 2, y: ly + 12.5, "text-anchor": "middle" }, m.text));

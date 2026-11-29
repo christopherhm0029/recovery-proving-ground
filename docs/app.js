@@ -143,7 +143,7 @@
   }
 
   function keys(e) {
-    if (!model || e.target.closest("input, textarea, dialog") || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (!model || e.target.closest("input, textarea, dialog, .play") || e.altKey || e.metaKey || e.ctrlKey) return;   // .play: the deep dive's tick stepping
     if (e.key === "Escape" && $("drawer").classList.contains("open")) drawer(false);
     else if (e.key === "ArrowRight" && !e.target.closest(".drawer")) go(step + 1);
     else if (e.key === "ArrowLeft" && !e.target.closest(".drawer")) go(step - 1);
