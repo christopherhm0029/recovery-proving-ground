@@ -14,6 +14,8 @@
 }
 * { box-sizing: border-box; }
 html { color-scheme: light; }
+/* #page is the size container: its width is the scaled page width, so @container replaces @media for the layout. */
+.page { container: page / inline-size; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 code, .mono { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 h1, h2, h3 { letter-spacing: -.01em; }
@@ -143,7 +145,7 @@ button { font: inherit; color: inherit; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(37, 99, 235, .16); } }
 
 /* ---- inspector */
-.inspector { position: sticky; top: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 24px); min-width: 0; background: var(--card);
+.inspector { position: sticky; top: 12px; display: flex; flex-direction: column; max-height: calc(var(--vh, 100vh) - 24px); min-width: 0; background: var(--card);
              border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--sh2); overflow: hidden; }
 .ihead { padding: 14px 16px 10px; }
 .icap { font-size: 15px; font-weight: 650; margin: 4px 0 8px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -200,9 +202,16 @@ pre.rawlog { max-height: 300px; overflow: auto; margin: 6px 0 0; padding: 8px 10
 .prov-file, .prov-hand { background: var(--card); color: var(--ink2); border-color: var(--line2); } .prov-sweep { background: var(--blue-t); color: var(--blue-d); border-color: #bfdbfe; }
 .pill.mini { font-size: 9.5px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
 
-/* ---- run drawer */
+/* ---- zoom control (fit.js) */
+.zoom { display: inline-flex; }
+.zoom .btn { border-radius: 0; padding: 6px 10px; margin-left: -1px; min-width: 34px; font-variant-numeric: tabular-nums; }
+.zoom .btn:first-child { border-radius: 8px 0 0 8px; margin-left: 0; } .zoom .btn:last-child { border-radius: 0 8px 8px 0; }
+.zoom #zoom-val { min-width: 54px; }
+.zoom .btn[aria-disabled=true] { opacity: .45; cursor: default; }
+
+/* ---- run drawer
 .scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, .28); z-index: 40; }
-.drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(440px, 100vw); display: flex; flex-direction: column; background: var(--card); border-right: 1px solid var(--line);
+.drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(440px, var(--vw, 100vw)); display: flex; flex-direction: column; background: var(--card); border-right: 1px solid var(--line);
           box-shadow: var(--sh3); z-index: 50; transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility .22s; }
 .drawer.open { transform: none; visibility: visible; }
 .dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 16px 16px 6px; }
@@ -223,7 +232,7 @@ pre.rawlog { max-height: 300px; overflow: auto; margin: 6px 0 0; padding: 8px 10
 .drep:hover { border-color: var(--line2); } .drep.on { border-color: var(--blue); color: var(--blue-d); background: var(--blue-t); }
 
 /* ---- Built with Kiro dialog */
-.kdialog { border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(780px, calc(100vw - 24px)); max-height: calc(100vh - 40px); color: var(--ink); box-shadow: var(--sh3); }
+.kdialog { border: 1px solid var(--line); border-radius: 16px; padding: 0; container: kd / inline-size; width: min(780px, calc(var(--vw, 100vw) - 24px)); max-height: calc(var(--vh, 100vh) - 40px); color: var(--ink); box-shadow: var(--sh3); }
 .kdialog::backdrop { background: rgba(15, 23, 42, .34); }
 .khead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 8px; margin: 0; }
 .khead h2 { margin: 2px 0 2px; font-size: 18px; }
@@ -239,13 +248,14 @@ pre.rawlog { max-height: 300px; overflow: auto; margin: 6px 0 0; padding: 8px 10
 .deephead h2 { margin: 0; font-size: 15px; }
 .pagefoot { max-width: 1480px; margin: 0 auto; padding: 8px 20px 28px; font-size: 12px; color: var(--ink3); text-align: center; }
 
+@container kd (max-width: 777px) { .matrix li { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .wires .wire.lit, .playing .step.on { animation: none; } .drawer, .tnode { transition: none; } .isec.flash { animation: none; } }
-@media (max-width: 1180px) {
+@container page (max-width: 1180px) {
   .room { grid-template-columns: 1fr; }
   .inspector { position: static; max-height: none; }
   .ibody { overflow: visible; }
 }
-@media (max-width: 860px) {
+@container page (max-width: 860px) {
   .bar { padding: 10px 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "right" "scen"; }
   .right { justify-content: flex-start; }
   .scen { justify-self: stretch; overflow-x: auto; scrollbar-width: none; }
@@ -258,10 +268,9 @@ pre.rawlog { max-height: 300px; overflow: auto; margin: 6px 0 0; padding: 8px 10
   .z-quar .zbody { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .zone:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); font-size: 12px; color: var(--ink3); line-height: 1; }
   .steps { grid-template-columns: minmax(0, 1fr); }
-  .matrix li { grid-template-columns: minmax(0, 1fr); }
   .deep { padding: 4px 10px 8px; }
 }
-@media (max-width: 420px) {
+@container page (max-width: 420px) {
   .status { font-size: 11px; padding: 3px 9px; }
   .brand p { font-size: 11px; }
   .kpis { gap: 6px; } .kval { font-size: 14px; }

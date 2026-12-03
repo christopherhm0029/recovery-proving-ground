@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
+<script src="fit.js"></script>
+<div id="page" class="page">
 <header class="bar">
   <div class="brand">
     <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l7.5 3.2v5.4c0 4.8-3.2 8.6-7.5 10.8-4.3-2.2-7.5-6-7.5-10.8V6z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.9"/></svg></span>
@@ -21,6 +23,11 @@
   <div class="right">
     <span class="status" title="The gate and the verifier are plain rules, with no language model in the loop. 149 tests in tests/, counted by skeleton/build_site.py --check; all passed on Python 3.9 and 3.14 at the last recorded run (KIRO.md). This page does not run them.">
       <span class="sdot" aria-hidden="true"></span><span>Zero-LLM verifier · <b data-fact="tests">149</b>/<b data-fact="tests">149</b> tests</span></span>
+    <div class="zoom" role="group" aria-label="Page zoom">
+      <button id="zoom-out" class="btn" type="button" aria-label="Zoom out" title="Zoom out">&minus;</button>
+      <button id="zoom-val" class="btn" type="button" aria-label="Zoom fits the window" title="Zoom follows the window size">Fit</button>
+      <button id="zoom-in" class="btn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
     <button id="kiro-btn" class="btn" type="button" aria-haspopup="dialog">Built with Kiro</button>
   </div>
 </header>
@@ -56,6 +63,7 @@
 </section>
 
 <footer class="pagefoot">Four or five local processes on one machine, not a fleet · generated traffic · a pass means "not broken in these tested ways", never "safe" · MIT licence</footer>
+</div>
 
 <div id="scrim" class="scrim" hidden></div>
 <aside id="drawer" class="drawer" aria-label="All recorded runs" inert>

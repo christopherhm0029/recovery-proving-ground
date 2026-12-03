@@ -71,7 +71,8 @@
     if (!box || !svgEl) return;
     svgEl.replaceChildren();
     if (getComputedStyle(svgEl).display === "none") return;
-    const b = box.getBoundingClientRect();
+    const bb = box.getBoundingClientRect(), k = bb.width && box.offsetWidth ? bb.width / box.offsetWidth : 1;   // k: page zoom (fit.js scales body)
+    const b = { left: bb.left, top: bb.top, width: bb.width / k, height: bb.height / k };
     svgEl.setAttribute("width", b.width); svgEl.setAttribute("height", b.height);
     svgEl.setAttribute("viewBox", "0 0 " + b.width + " " + b.height);
     const defs = sv("defs", {});
@@ -81,7 +82,7 @@
       defs.append(mkr);
     }
     svgEl.append(defs);
-    const rel = el => { const r = el.getBoundingClientRect(); return { left: r.left - b.left, right: r.right - b.left, top: r.top - b.top, bottom: r.bottom - b.top, width: r.width, height: r.height }; };
+    const rel = el => { const r = el.getBoundingClientRect(); return { left: (r.left - b.left) / k, right: (r.right - b.left) / k, top: (r.top - b.top) / k, bottom: (r.bottom - b.top) / k, width: r.width / k, height: r.height / k }; };
     for (const key in WIRES) {
       const [a, sa, fa, z, sz, fz, pull] = WIRES[key];
       if (!cards[a] || !cards[z]) continue;

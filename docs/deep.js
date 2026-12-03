@@ -191,7 +191,8 @@
     function connectors() {   // orthogonal wires measured from the laid-out cards; hidden when the cards wrap
       wires.replaceChildren(); live = []; tWire = null;
       if (getComputedStyle(wires).display === "none") { frame(+range.value); return; }   // narrow screen: no wires, but the frame still draws
-      const b = aws.getBoundingClientRect(), r = e => { const x = e.getBoundingClientRect(); return { l: x.left - b.left, r: x.right - b.left, t: x.top - b.top, b: x.bottom - b.top }; };
+      const bb = aws.getBoundingClientRect(), k = bb.width && aws.offsetWidth ? bb.width / aws.offsetWidth : 1, b = { left: bb.left, top: bb.top, width: bb.width / k, height: bb.height / k };   // k: page zoom (fit.js)
+      const r = e => { const x = e.getBoundingClientRect(); return { l: (x.left - b.left) / k, r: (x.right - b.left) / k, t: (x.top - b.top) / k, b: (x.bottom - b.top) / k }; };
       wires.setAttribute("viewBox", "0 0 " + b.width + " " + b.height); wires.setAttribute("width", b.width); wires.setAttribute("height", b.height);
       const A = r(alb), T = r(traffic), ax = (A.l + A.r) / 2, cards = s.nodes.map(n => parts[n].c).concat(n5.c), tops = cards.map(c => r(c).t);
       const busY = Math.min(...tops) - 10, tx = (T.l + T.r) / 2;
@@ -357,7 +358,7 @@
       s.append(head2);
       const hit = sv("rect", { class: "hit", x: L, y: T, width: plotW, height: plotH });
       s.append(hit);
-      const at = e => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / bw))); };
+      const at = e => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) * W / r.width - L) / bw))); };   // W / r.width undoes the page zoom
       hit.addEventListener("pointermove", e => show(at(e)));
       hit.addEventListener("pointerleave", () => { tip.hidden = true; band.setAttribute("opacity", 0); });
       hit.addEventListener("click", e => onPick(at(e)));
